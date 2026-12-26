@@ -73,7 +73,9 @@ test(`@mutate @w14 ${rowId('W14')} Unified Wi-Fi: Clear, Create on all bands, jo
 
   // Edit: new key.
   await pickTab(page, 'Unified Wi-Fi').click();
-  const row = main(page).locator('.panel').filter({ has: page.getByRole('heading', { name: /^Unified Wi-Fi/ }) });
+  // Only this row's own network: the owner's unified Wi-Fi is in the same list.
+  const row = main(page).locator('.shared-row').filter({ hasText: SSID });
+  await expect(row).toHaveCount(1);
   if (ON_AP) {
     // Share QR on the shared row: the QR dialog for this SSID, nothing written.
     const md5 = sh(DUT, 'md5sum /etc/config/wireless');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // Wireless band → one SSID, advanced: 802.11r, WMM, client isolation, MAC filter.
   import Help from '../Help.svelte';
@@ -134,8 +135,8 @@
         {#each s.maclist as m, i (i)}
           <span class="chip">
             {m}
-            {#if !managedByGateway}<button type="button" class="chip-x" onclick={() => removeMacFilter(m)}>
-                ✕
+            {#if !managedByGateway}<button type="button" class="chip-x" onclick={() => removeMacFilter(m)} aria-label={tr('wifiSsidAccess.removeMac', 'Remove {mac}', { mac: m })}>
+                <Icon name="i-x" size={11} />
               </button>{/if}
           </span>
         {/each}
@@ -151,6 +152,6 @@
     color: var(--muted);
     cursor: pointer;
     padding: 0 2px;
-    font-size: 11px;
+    vertical-align: -1px;
   }
 </style>

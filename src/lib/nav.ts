@@ -31,8 +31,8 @@ export const nav: NavGroup[] = [
   {
     label: 'Home',
     items: [
-      { id: 'map', label: 'Overview', icon: 'i-map', tone: 'accent', matches: ['map', 'wizard'] },
-      { id: 'devices', label: 'Devices', icon: 'i-clients', tone: 'indigo', matches: ['devices'] }
+      { id: 'map', label: 'Overview', icon: 'i-dashboard', tone: 'accent', matches: ['map', 'wizard'] },
+      { id: 'devices', label: 'Devices', icon: 'i-devices', tone: 'indigo', matches: ['devices'] }
     ]
   },
   {
@@ -41,8 +41,8 @@ export const nav: NavGroup[] = [
       { id: 'hub-wifi', label: 'Wi-Fi & Mesh', icon: 'i-wifi', tone: 'cyan', matches: ['hub-wifi', 'wireless', 'wifischedule', 'guest', 'iot', 'channels', 'extend', 'apmode', 'mesh'] },
       { id: 'hub-wan', label: 'Internet (WAN)', icon: 'i-wan', tone: 'good', matches: ['hub-wan', 'wan', 'dualwan', 'ddns', 'ipv6'] },
       { id: 'lan', label: 'Local Network', icon: 'i-lan', tone: 'sky', matches: ['lan'] },
-      { id: 'segments', label: 'Network Segments', icon: 'i-switch', tone: 'violet', matches: ['segments'] },
-      { id: 'hub-traffic', label: 'Traffic & SQM', icon: 'i-qos', tone: 'teal', matches: ['hub-traffic', 'traffic', 'speedlog', 'usage', 'qos'] },
+      { id: 'segments', label: 'Network Segments', icon: 'i-segments', tone: 'violet', matches: ['segments'] },
+      { id: 'hub-traffic', label: 'Traffic & SQM', icon: 'i-traffic', tone: 'teal', matches: ['hub-traffic', 'traffic', 'speedlog', 'usage', 'qos'] },
       { id: 'hub-security', label: 'Security & Firewall', icon: 'i-shield', tone: 'warn', matches: ['hub-security', 'aiprotect', 'parental', 'portfwd', 'dmz', 'upnp', 'firewall', 'accessmap'] },
       { id: 'beacons', label: 'Beacons', icon: 'i-beacon', tone: 'orange', matches: ['beacons'] },
       { id: 'hub-vpn', label: 'VPN', icon: 'i-vpn', tone: 'fuchsia', matches: ['hub-vpn', 'vpn', 'tailscale'] }
@@ -150,48 +150,48 @@ export interface QuickPage {
 }
 
 export const QUICK_PAGES: QuickPage[] = [
-  { id: 'map', label: 'Overview (Network Map)', pageTitle: 'Network Map', icon: 'i-map', cat: 'Home' },
-  { id: 'wizard', label: 'Setup Wizard', pageTitle: 'Setup Wizard', icon: 'i-check', cat: 'Home' },
-  { id: 'devices', label: 'Devices', pageTitle: 'Connected & Known Devices', icon: 'i-clients', cat: 'Home' },
+  { id: 'map', label: 'Overview (Network Map)', pageTitle: 'Network Map', icon: 'i-dashboard', cat: 'Home' },
+  { id: 'wizard', label: 'Setup Wizard', pageTitle: 'Setup Wizard', icon: 'i-wizard', cat: 'Home' },
+  { id: 'devices', label: 'Devices', pageTitle: 'Connected & Known Devices', icon: 'i-devices', cat: 'Home' },
   { id: 'wireless', label: 'Main Wi-Fi (Wireless)', pageTitle: 'Main Wi-Fi', icon: 'i-wifi', cat: 'Wi-Fi' },
-  { id: 'wifischedule', label: 'Wi-Fi Schedule', pageTitle: 'Wi-Fi Schedule', icon: 'i-wifi', cat: 'Wi-Fi' },
+  { id: 'wifischedule', label: 'Wi-Fi Schedule', pageTitle: 'Wi-Fi Schedule', icon: 'i-schedule', cat: 'Wi-Fi' },
   { id: 'guest', label: 'Guest Wi-Fi', icon: 'i-guest', cat: 'Wi-Fi' },
-  { id: 'iot', label: 'IoT Wi-Fi', icon: 'i-cpu', cat: 'Wi-Fi' },
-  { id: 'channels', label: 'Channel Scanner (Wi-Fi)', pageTitle: 'Channel Scanner', icon: 'i-wifi', cat: 'Wi-Fi' },
-  { id: 'apmode', label: 'Operation Mode', pageTitle: 'Access Point & Operation Mode (Wired / Wireless AP)', icon: 'i-wifi', cat: 'Wi-Fi' },
+  { id: 'iot', label: 'IoT Wi-Fi', icon: 'i-smart-home', cat: 'Wi-Fi' },
+  { id: 'channels', label: 'Channel Scanner (Wi-Fi)', pageTitle: 'Channel Scanner', icon: 'i-channels', cat: 'Wi-Fi' },
+  { id: 'apmode', label: 'Operation Mode', pageTitle: 'Access Point & Operation Mode (Wired / Wireless AP)', icon: 'i-ap', cat: 'Wi-Fi' },
   { id: 'extend', label: 'Extend Wi-Fi (Repeater)', icon: 'i-ext', cat: 'Wi-Fi' },
-  { id: 'mesh', label: 'Mesh Wi-Fi', icon: 'i-ext', cat: 'Wi-Fi' },
+  { id: 'mesh', label: 'Mesh Wi-Fi', icon: 'i-mesh', cat: 'Wi-Fi' },
   { id: 'beacons', label: 'Beacons (Access Point Fleet)', pageTitle: 'Beacons', icon: 'i-beacon', cat: 'Network' },
   { id: 'wan', label: 'Connection & VLAN (Internet / WAN)', pageTitle: 'Internet Connection & VLAN', icon: 'i-wan', cat: 'Internet' },
-  { id: 'dualwan', label: 'Dual WAN', icon: 'i-wan', cat: 'Internet' },
-  { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan', cat: 'Internet' },
+  { id: 'dualwan', label: 'Dual WAN', icon: 'i-dualwan', cat: 'Internet' },
+  { id: 'ddns', label: 'Dynamic DNS', icon: 'i-dns', cat: 'Internet' },
   { id: 'ipv6', label: 'IPv6', icon: 'i-ipv6', cat: 'Internet' },
   { id: 'lan', label: 'Local Network (LAN, DHCP, DNS & VLANs)', pageTitle: 'Local Network (LAN)', icon: 'i-lan', cat: 'Network' },
-  { id: 'segments', label: 'Network Segments (VLANs & Wi-Fi)', icon: 'i-switch', cat: 'Network' },
-  { id: 'traffic', label: 'Live Monitor (Traffic)', pageTitle: 'Live Traffic Monitor', icon: 'i-qos', cat: 'Traffic' },
-  { id: 'speedlog', label: 'Speed & Uptime (Internet speed & downtime log)', pageTitle: 'Speed & Uptime', icon: 'i-qos', cat: 'Traffic' },
-  { id: 'usage', label: 'Usage History', icon: 'i-qos', cat: 'Traffic' },
-  { id: 'qos', label: 'SQM (Smart Queue)', pageTitle: 'SQM (Smart Queue)', icon: 'i-qos', cat: 'Traffic' },
+  { id: 'segments', label: 'Network Segments (VLANs & Wi-Fi)', icon: 'i-segments', cat: 'Network' },
+  { id: 'traffic', label: 'Live Monitor (Traffic)', pageTitle: 'Live Traffic Monitor', icon: 'i-traffic', cat: 'Traffic' },
+  { id: 'speedlog', label: 'Speed & Uptime (Internet speed & downtime log)', pageTitle: 'Speed & Uptime', icon: 'i-gauge', cat: 'Traffic' },
+  { id: 'usage', label: 'Usage History', icon: 'i-chart', cat: 'Traffic' },
+  { id: 'qos', label: 'SQM (Smart Queue)', pageTitle: 'SQM (Smart Queue)', icon: 'i-sliders', cat: 'Traffic' },
   { id: 'aiprotect', label: 'Protection & Adblock (Network Protection)', pageTitle: 'Protection & Adblock', icon: 'i-shield', cat: 'Security' },
   { id: 'parental', label: 'Parental Controls', icon: 'i-kids', cat: 'Security' },
-  { id: 'portfwd', label: 'Port Forwarding', icon: 'i-port', cat: 'Security' },
-  { id: 'dmz', label: 'DMZ', icon: 'i-port', cat: 'Security' },
-  { id: 'upnp', label: 'UPnP', icon: 'i-port', cat: 'Security' },
+  { id: 'portfwd', label: 'Port Forwarding', icon: 'i-forward', cat: 'Security' },
+  { id: 'dmz', label: 'DMZ', icon: 'i-shield-alert', cat: 'Security' },
+  { id: 'upnp', label: 'UPnP', icon: 'i-plug', cat: 'Security' },
   { id: 'firewall', label: 'Firewall & Offload (Flow offload)', pageTitle: 'Firewall & Offload', icon: 'i-fire', cat: 'Security' },
-  { id: 'accessmap', label: 'Access Map (who can reach what)', pageTitle: 'Access Map', icon: 'i-fire', cat: 'Security' },
+  { id: 'accessmap', label: 'Access Map (who can reach what)', pageTitle: 'Access Map', icon: 'i-route', cat: 'Security' },
   { id: 'vpn', label: 'WireGuard & OpenVPN (VPN)', pageTitle: 'WireGuard & OpenVPN', icon: 'i-vpn', cat: 'VPN' },
-  { id: 'tailscale', label: 'Tailscale', icon: 'i-vpn', cat: 'VPN' },
-  { id: 'usb', label: 'USB Storage (Sharing)', pageTitle: 'USB Storage', icon: 'i-pkg', cat: 'Storage' },
-  { id: 'services', label: 'Services & Tasks (Startup & scheduled tasks)', pageTitle: 'Services & Tasks', icon: 'i-services', cat: 'Storage' },
-  { id: 'doctor', label: 'Network Doctor', icon: 'i-shield', cat: 'System' },
-  { id: 'health', label: 'Config Health', pageTitle: 'Config Health', icon: 'i-shield', cat: 'System' },
+  { id: 'tailscale', label: 'Tailscale', icon: 'i-link', cat: 'VPN' },
+  { id: 'usb', label: 'USB Storage (Sharing)', pageTitle: 'USB Storage', icon: 'i-usb', cat: 'Storage' },
+  { id: 'services', label: 'Services & Tasks (Startup & scheduled tasks)', pageTitle: 'Services & Tasks', icon: 'i-tasks', cat: 'Storage' },
+  { id: 'doctor', label: 'Network Doctor', icon: 'i-doctor', cat: 'System' },
+  { id: 'health', label: 'Config Health', pageTitle: 'Config Health', icon: 'i-health', cat: 'System' },
   { id: 'diag', label: 'Diagnostics (Ping / Traceroute / DNS)', pageTitle: 'Diagnostics', icon: 'i-diag', cat: 'System' },
-  { id: 'firmware', label: 'Firmware & Backup (Reset)', pageTitle: 'Firmware & Backup', icon: 'i-power', cat: 'System' },
+  { id: 'firmware', label: 'Firmware & Backup (Reset)', pageTitle: 'Firmware & Backup', icon: 'i-cpu', cat: 'System' },
   { id: 'software', label: 'Software (Packages & Flux updates)', pageTitle: 'Software & Flux Updates', icon: 'i-pkg', cat: 'System' },
-  { id: 'admin', label: 'Administration (Clock / SSH / Reboot)', pageTitle: 'Administration', icon: 'i-admin', cat: 'System' },
+  { id: 'admin', label: 'Administration (Clock / SSH / Reboot)', pageTitle: 'Administration', icon: 'i-key', cat: 'System' },
   { id: 'alerts', label: 'Alerts (ntfy & Telegram)', pageTitle: 'Alerts', icon: 'i-bell', cat: 'System' },
-  { id: 'history', label: 'Change History (Undo)', pageTitle: 'Change History', icon: 'i-log', cat: 'System' },
-  { id: 'leds', label: 'LED Config (Night mode / triggers)', pageTitle: 'LED Config', icon: 'i-admin', cat: 'System' },
+  { id: 'history', label: 'Change History (Undo)', pageTitle: 'Change History', icon: 'i-history', cat: 'System' },
+  { id: 'leds', label: 'LED Config (Night mode / triggers)', pageTitle: 'LED Config', icon: 'i-bulb', cat: 'System' },
   { id: 'log', label: 'System Log (Router & kernel)', pageTitle: 'System Log', icon: 'i-log', cat: 'System' }
 ];
 
@@ -239,7 +239,7 @@ export function pageVisual(id: string): { icon: string; tone: NavTone } {
     const hit = g.items.find((it) => it.id === id || it.matches?.includes(id));
     if (hit) return { icon: hit.icon, tone: hit.tone ?? 'accent' };
   }
-  return { icon: 'i-map', tone: navToneFor(id) };
+  return { icon: 'i-dashboard', tone: navToneFor(id) };
 }
 
 export function buildPageSearchText(p: QuickPage): string {

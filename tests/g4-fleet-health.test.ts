@@ -139,7 +139,7 @@ test('C-59 meshSync: removal reports failure when the Gateway could not drop the
   }
   assert.match(
     src('src/screens/Beacons.svelte'),
-    /res\.gatewayRemoved \? \(res\.remoteCleared \? 'success' : 'info'\) : 'error'/
+    /!res\.gatewayRemoved \? 'error' : !res\.remoteCleared \? 'info'/
   );
 });
 

@@ -54,7 +54,7 @@
             title={tr('common.delete', 'Delete')}
             aria-label={tr('pfRuleList.delete', 'Delete {title}', { title })}
           >
-            ✕
+            <Icon name="i-trash" size={15} />
           </button>
         {/if}
       </div>

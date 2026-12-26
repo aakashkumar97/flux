@@ -8,6 +8,10 @@ export const LEAVE_NETWORK = {
   busyLabel: 'Leaving…',
   adopted: (gatewayIp: string) =>
     `Removes this router from the Gateway's (${gatewayIp}) Beacons list and mesh Wi-Fi. It keeps its current Wi-Fi settings and operating mode.`,
+  /** The same without what it keeps: the erase option below says that. */
+  adoptedErase: (gatewayIp: string) => tr('leaveNetwork.adoptedErase', 'Removes this router from the Gateway’s ({gatewayIp}) Beacons list and mesh Wi-Fi.', { gatewayIp }),
+  /** The Mesh Wi-Fi page asks one question only; the erase option is in Beacons. */
+  eraseInBeacons: () => tr('leaveNetwork.eraseInBeacons', 'It keeps this network’s passwords. To erase them too, leave from Beacons instead.'),
   monitored: (gatewayIp: string) =>
     `Removes this router from the Gateway's (${gatewayIp}) Beacons list. It keeps its own Wi-Fi and settings and is no longer monitored.`,
   limitsNote: 'Internet limits set on this router (parental pause, schedules, blocks, bandwidth) stay active and can still be changed here.',

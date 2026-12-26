@@ -7,7 +7,7 @@ export default {
   title: 'Ping Test',
   group: 'Tools',
   order: 10,
-  // icon omitted -> defaults to the puzzle-piece plugin icon
+  icon: 'i-ping', // an id from Flux's icon set; omitted -> the puzzle-piece plugin icon
   commands: [{ label: 'Run a ping test', run: () => { location.hash = 'ping'; } }],
 
   mount(container, api) {

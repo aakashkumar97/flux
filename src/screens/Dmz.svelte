@@ -88,7 +88,7 @@
     </div>
     <div class="panel-b">
       <div class="caution">
-        <Icon name="i-shield" size={20} />
+        <Icon name="i-shield-alert" size={20} />
         <span><b>{tr('dmz.thisRemovesTheFirewallS', 'This removes the firewall\'s protection for one device.')}</b> {tr('dmz.everyPortReachesItFrom', 'Every port reaches it from the internet. Only use it for a device you intend to expose (a dedicated server), and prefer Port Forwarding for a single app.')}</span>
       </div>
 

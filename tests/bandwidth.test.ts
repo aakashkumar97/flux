@@ -181,7 +181,12 @@ test('a rule set nft rejects is reported, not only logged on the router', async 
   assert.doesNotMatch(uc, /flush table inet flux/);
 });
 
-test('the bandwidth card says IPv6 downloads are not limited (no silent gap)', () => {
+test('a download limit covers IPv4 and IPv6 with one shared limit, and the card says so', () => {
   const s = readFileSync('src/components/parental/ParentalBandwidth.svelte', 'utf8');
-  assert.match(s, /parentalBandwidth\.ipv6Note/);
+  assert.match(s, /parentalBandwidth\.bothFamilies/);
+  // Real packets: scripts/test/uplink-bw-checks.sh.
+  const uc = readFileSync('openwrt/files/usr/libexec/flux/fw-rules.uc', 'utf8');
+  assert.equal((uc.match(/limit name "dl_\$\{id\}" drop/g) ?? []).length, 2);
+  assert.match(uc, /ether saddr \$\{r\.mac\} ip6 saddr != fe80::\/10 update @ip6_/, 'addresses come from the device itself');
+  assert.ok(uc.indexOf('addDownloadLimit(rules, r') < uc.indexOf('ether saddr ${r.mac} limit rate over'), 'noted before an upload drop');
 });

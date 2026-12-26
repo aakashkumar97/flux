@@ -114,6 +114,7 @@ define Package/flux/install
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/dhcp
 	$(INSTALL_BIN) ./files/etc/hotplug.d/dhcp/99-flux-newdev $(1)/etc/hotplug.d/dhcp/99-flux-newdev
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
+	$(INSTALL_BIN) ./files/etc/hotplug.d/iface/97-flux-uplink $(1)/etc/hotplug.d/iface/97-flux-uplink
 	$(INSTALL_BIN) ./files/etc/hotplug.d/iface/99-flux-wan $(1)/etc/hotplug.d/iface/99-flux-wan
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/etc/uci-defaults/90-flux $(1)/etc/uci-defaults/90-flux
@@ -122,6 +123,7 @@ define Package/flux/install
 	$(INSTALL_BIN) ./files/usr/libexec/flux/fw-rules.uc $(1)/usr/libexec/flux/fw-rules.uc
 	$(INSTALL_BIN) ./files/usr/libexec/flux/wifi-sched.uc $(1)/usr/libexec/flux/wifi-sched.uc
 	$(INSTALL_BIN) ./files/usr/libexec/flux/ap-revive.uc $(1)/usr/libexec/flux/ap-revive.uc
+	$(INSTALL_BIN) ./files/usr/libexec/flux/uplink-revive.uc $(1)/usr/libexec/flux/uplink-revive.uc
 	$(INSTALL_BIN) ./files/usr/libexec/flux/tz-watch $(1)/usr/libexec/flux/tz-watch
 	$(INSTALL_BIN) ./files/usr/libexec/flux/heal $(1)/usr/libexec/flux/heal
 	$(INSTALL_BIN) ./files/usr/libexec/flux/notify $(1)/usr/libexec/flux/notify
@@ -232,6 +234,9 @@ define Package/flux-mesh/install
 	$(INSTALL_BIN) ./files-mesh/usr/libexec/flux/backhaul.uc $(1)/usr/libexec/flux/backhaul.uc
 	$(INSTALL_DATA) ./files-mesh/usr/libexec/flux/backhaul-rules.uc $(1)/usr/libexec/flux/backhaul-rules.uc
 	$(INSTALL_BIN) ./files-mesh/etc/init.d/flux-backhaul $(1)/etc/init.d/flux-backhaul
+	# Roaming service: gives usteer the names of Wi-Fi networks that started late.
+	$(INSTALL_BIN) ./files-mesh/usr/libexec/flux/roam-names.uc $(1)/usr/libexec/flux/roam-names.uc
+	$(INSTALL_BIN) ./files-mesh/etc/init.d/flux-roam $(1)/etc/init.d/flux-roam
 	# Login-free `flux.mesh identity` only (live leave/re-join detection by the Gateway).
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(INSTALL_DATA) ./files-mesh/usr/share/rpcd/acl.d/flux-mesh-public.json $(1)/usr/share/rpcd/acl.d/flux-mesh-public.json

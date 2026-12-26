@@ -49,3 +49,21 @@ test('90-flux stale asset cleanup checks html, js, and css before deleting', () 
   assert.match(s, /\/www\/flux\/assets\/\*\.css/);
   assert.match(s, /grep -qF -- "\$orig"/);
 });
+
+test('every service, hotplug script, helper and permission file of flux and flux-mesh travels with a firmware upgrade', () => {
+  const mk = readFileSync('openwrt/Makefile', 'utf8');
+  const stash = readFileSync('openwrt/files/lib/upgrade/flux.sh', 'utf8');
+  const listed = [...stash.matchAll(/^\t\t(\/[^ ;]+)/gm)].map((m) => m[1]!);
+  const installed = [...mk.matchAll(/\.\/files(?:-mesh)?\/\S+ \$\(1\)(\/(?:etc\/(?:init|hotplug)\.d|usr\/libexec|usr\/share\/rpcd)\/\S+)/g)].map((m) => m[1]!);
+  assert.ok(installed.length > 15, 'the Makefile was read');
+  const missing = installed.filter((f) => !listed.some((p) => f === p || f.startsWith(`${p}/`)));
+  assert.deepEqual(missing, []);
+});
+
+test('first boot after an upgrade enables the unpacked services and starts the wireless link; newer package files win', () => {
+  const trigger = readFileSync('openwrt/files/usr/share/flux/heal-trigger', 'utf8');
+  assert.match(trigger, /for s in flux-usage flux-backhaul flux-roam; do/);
+  assert.match(trigger, /ubus -t 300 wait_for network\.interface && \/etc\/init\.d\/flux-backhaul start/);
+  // Behaviour on a real rootfs: scripts/test/heal-checks.sh.
+  assert.match(readFileSync('openwrt/files/usr/libexec/flux/heal', 'utf8'), /mv -f "\$f" "\$\{f%\.apk-new\}"/);
+});

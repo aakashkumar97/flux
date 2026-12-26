@@ -1184,6 +1184,78 @@ _drop_backhaul() {
 	_wifi_reload
 }
 
+# The Gateway's Wi-Fi passwords this router uses, one JSON list.
+_lan_ap_keys() {
+	ucode -e '
+		import { cursor } from "uci";
+		let keys = {};
+		for (let s in values(cursor().get_all("wireless") || {}))
+			if (type(s) == "object" && s[".type"] == "wifi-iface" && (!s.mode || s.mode == "ap") && s.key &&
+			    index(type(s.network) == "array" ? s.network : split("" + (s.network || "lan"), " "), "lan") >= 0) keys[s.key] = true;
+		let out = [];
+		for (let k in keys) push(out, k);
+		printf("%J", out);
+	' 2>/dev/null || echo '[]'
+}
+
+# wifi-scripts keeps the Wi-Fi configuration in RAM, and the one before it as *.prev, until the next restart of
+# the router (found on hardware 2026-12-27). Follow the Wi-Fi restart and delete what still has one of the keys
+# ($1, passed in the environment, never on disk) but is not in use. OpenWrt starts without these files.
+_erase_ram_keys() {
+	[ "$1" = "[]" ] && return 0
+	FLUX_KEYS="$1" setsid ucode -e '
+		import { glob, readfile, stat, unlink } from "fs";
+		const keys = json(getenv("FLUX_KEYS"));
+		const has = (f) => { let t = readfile(f) || ""; return length(filter(keys, (k) => index(t, k) >= 0)) > 0; };
+		let clean = 0;
+		for (let i = 0; i < 60 && clean < 5; i++) {
+			let found = filter(glob("/var/run/hostapd-*", "/var/run/wpa-supplicant-*"), (f) => stat(f)?.type == "file" && has(f));
+			for (let f in found) {
+				let live = match(f, /\.prev$/) ? substr(f, 0, -5) : null;
+				// The current file is only a leftover (radio switched off) once the settings do not have the key.
+				if (live ? !has(live) : (i > 30 && !has("/etc/config/wireless"))) unlink(f);
+			}
+			clean = length(found) ? 0 : clean + 1;
+			sleep(2000);
+		}
+	' >/dev/null 2>&1 </dev/null &
+}
+
+# Leaving for good: this router keeps nothing that opens the Gateway's network (S-13). A Monitored AP has its own
+# Wi-Fi and history; it only holds copies of other routers' settings. The admin password is the app's part.
+# Runs before the old settings are restored, so neither they nor mesh-guard's way back bring a key in again.
+# Prints how many places still have one of the keys (e.g. a Wi-Fi uplink this router needs).
+_erase_gateway_data() {
+	rm -rf /etc/flux/snapshots/peers
+	rm -f /tmp/flux-backup.tar.gz /tmp/flux-restore.tar.gz
+	[ "$1" = "monitor" ] && { echo 0; return 0; }
+	# Every saved copy from its time in the mesh has the Wi-Fi settings in it.
+	rm -rf /etc/flux/snapshots /etc/flux/history /var/run/flux-history /etc/flux/restore-guard
+	FLUX_SNAP="$SNAP_DIR" ucode -e '
+		import { cursor } from "uci";
+		import { stat } from "fs";
+		const wifi = (c) => filter(values(c.get_all("wireless") || {}), (s) => type(s) == "object" && s[".type"] == "wifi-iface");
+		const isAp = (s) => !s.mode || s.mode == "ap";
+		const onLan = (s) => index(type(s.network) == "array" ? s.network : split("" + (s.network || "lan"), " "), "lan") >= 0;
+		let keys = {}, left = 0;
+		let own = cursor();
+		for (let s in wifi(own)) if (isAp(s) && onLan(s) && s.key) keys[s.key] = true;
+		let snap = getenv("FLUX_SNAP"), places = [own];
+		if (stat(snap + "/wireless")) push(places, cursor(snap, "/tmp/.uci-flux-erase"));
+		for (let i = 0; i < length(places); i++) {
+			let c = places[i];
+			for (let s in wifi(c))
+				if (isAp(s) && ((i == 0 && onLan(s)) || (s.key && keys[s.key]))) c.delete("wireless", s[".name"]);
+			c.commit("wireless");
+			c.unload("wireless");
+			for (let s in wifi(c)) if (s.key && keys[s.key]) left++;
+		}
+		print(left);
+	' 2>/dev/null || echo 1
+	rm -rf /tmp/.uci-flux-erase
+	sync
+}
+
 _set_state() {
 	local role="$1" backhaul="$2" mesh_id="$3" next_mode="$4" next_rev="$5" gw_ip="$6"
 	touch /etc/config/flux 2>/dev/null
@@ -1553,7 +1625,7 @@ case "$1" in
   "set_role": { "role": "", "backhaul": "" },
   "set_mode": { "mode": "", "restore_snapshot": false, "payload": {} },
   "join": { "code": "", "key": "", "monitor": false, "ntp_sync": true, "country_sync": true },
-  "leave": { "restore_snapshot": false },
+  "leave": { "restore_snapshot": false, "erase": false },
   "restore_snapshot": {},
   "save_snapshot": {},
   "remove_node": { "ip": "" },
@@ -1578,6 +1650,7 @@ EOF
 				json_add_boolean wpad_mesh "$(_installed /usr/sbin/wpad && echo 1 || echo 0)"
 				json_add_boolean wnm "$(_wpad_has_wnm && echo 1 || echo 0)"
 				json_add_boolean monitor_join 1
+				json_add_boolean erase_on_leave 1
 				# Wireless links between routers: the service and what it scans with (wifi-scripts brings it).
 				json_add_boolean backhaul_links "$([ -f /usr/libexec/flux/backhaul.uc ] && [ -f /usr/lib/ucode/nl80211.so ] && echo 1 || echo 0)"
 				json_add_boolean snapshot_available "$([ -d "$SNAP_DIR" ] && [ -f "$SNAP_DIR/wireless" ] && echo 1 || echo 0)"
@@ -2464,17 +2537,23 @@ EOF
 				;;
 
 			leave)
-				restore=0; restored=0
+				restore=0; restored=0; erase=0; erased=0
 				rm -f /etc/flux/restore-failed 2>/dev/null
 				was_mode="$(uci -q get $CFG.mesh.mode 2>/dev/null)"
 				input="$(cat)"; json_load "$input" 2>/dev/null
 				json_get_var restore restore_snapshot 2>/dev/null
+				json_get_var erase erase 2>/dev/null
 				if _only_wireless; then
 					json_init; json_add_boolean ok 0; json_add_string message "$WIRELESS_ONLY_MSG"; json_dump
 					exit 0
 				fi
 				_drop_backhaul
 				_drop_gateway_schedules
+				if _truthy "$erase"; then
+					ram_keys='[]'; [ "$was_mode" = "monitor" ] || ram_keys="$(_lan_ap_keys)"
+					[ "$(_erase_gateway_data "$was_mode")" = "0" ] && erased=1
+					_erase_ram_keys "$ram_keys"
+				fi
 				if [ "$restore" = "1" ] || [ "$restore" = "true" ]; then
 					if _restore_pre_adopt_snapshot; then restored=1; _restore_ntp 1; else _restore_ntp 0; fi
 					_clear_mesh_roaming "$restored"
@@ -2482,8 +2561,11 @@ EOF
 					_restore_ntp 0
 					[ "$was_mode" = "monitor" ] || _clear_mesh_roaming 0
 				fi
+				# After a restore the guard reloads the Wi-Fi with the old settings.
+				_truthy "$erase" && [ "$restored" = "0" ] && [ "$was_mode" != "monitor" ] && _wifi_reload
 				_set_state "standalone" "" "" "" "" ""
 				json_init; json_add_boolean ok 1; json_add_string role standalone; json_add_boolean restored "$restored"
+				_truthy "$erase" && json_add_boolean erased "$erased"
 				[ -n "$RESTORE_NOTE" ] && json_add_string note "$RESTORE_NOTE"
 				json_dump
 				;;

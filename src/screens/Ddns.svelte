@@ -96,7 +96,7 @@
     <div class="panel-b">
       {#each data.services as s (s.id)}
         <div class="devrow2 u-cursor-default">
-          <span class="ic"><Icon name="i-wan" size={18} /></span>
+          <span class="ic"><Icon name="i-dns" size={18} /></span>
           <span class="dn">
             <b>{s.hostname || s.name}</b>
             <small>{providerLabel(s.provider)}{s.username ? ' · ' + s.username : ''}</small>

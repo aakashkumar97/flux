@@ -99,7 +99,7 @@
                     onclick={() => doKick(c)}
                     title={tr('common.disconnectFromWiFi', 'Disconnect from Wi-Fi')}
                   >
-                    <Icon name="i-wifi" size={14} /> {tr('common.kick', 'Kick')}
+                    <Icon name="i-wifi-off" size={14} /> {tr('common.kick', 'Kick')}
                   </button>
                 {/if}
                 <button

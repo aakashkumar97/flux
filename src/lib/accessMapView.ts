@@ -161,7 +161,7 @@ export const OUTCOME_ICON: Record<Outcome, string> = { allowed: 'i-check', block
 
 export function endpointIcon(id: string): string {
   if (id === INTERNET) return 'i-wan';
-  if (id === ROUTER) return 'i-flux';
+  if (id === ROUTER) return 'd-router';
   return 'i-lan';
 }
 

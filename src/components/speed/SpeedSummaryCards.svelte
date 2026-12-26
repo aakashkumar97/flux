@@ -49,7 +49,7 @@
   <div class="hcard u-cursor-default">
     <div class="hcard-top">
       <div class="hcard-id">
-        <span class="hcard-ic tone-violet"><Icon name="i-qos" size={18} /></span>
+        <span class="hcard-ic tone-violet"><Icon name="i-gauge" size={18} /></span>
         <span class="hcard-title">{tr('speedSummaryCards.latestSpeedTest', 'Latest Speed Test')}</span>
       </div>
       <span class="chip mono u-m-0">

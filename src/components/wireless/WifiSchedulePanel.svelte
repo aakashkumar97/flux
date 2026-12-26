@@ -198,7 +198,7 @@
       </p>
     {:else if schedules.length === 0 && !formOpen}
       <div class="ws-empty">
-        <span class="ws-empty-ico"><Icon name="i-wifi" size={18} /></span>
+        <span class="ws-empty-ico"><Icon name="i-schedule" size={18} /></span>
         <div>
           <b>{tr('wifisched.emptyTitle', 'No quiet-hours schedules yet')}</b>
           <p class="hint">

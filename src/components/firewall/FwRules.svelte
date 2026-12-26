@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // Traffic rules: the editor for a new or edited rule, then each rule with order, edit, on/off and delete.
   import type { FwRule, FwZone } from '../../lib/firewall';
@@ -110,7 +111,7 @@
               </td>
               <td class="u-text-right u-ws-nowrap">
                 <button class="btn sm primary" onclick={onSave} disabled={busy}>{tr('common.save', 'Save')}</button>
-                <button class="btn icon-only ghost" onclick={onCancel} disabled={busy}>✕</button>
+                <button class="btn icon-only ghost" onclick={onCancel} disabled={busy} title={tr('common.cancel', 'Cancel')} aria-label={tr('common.cancel', 'Cancel')}><Icon name="i-x" size={15} /></button>
               </td>
             </tr>
             <tr class="srcrow">
@@ -167,7 +168,7 @@
                     disabled={busy || idx === 0}
                     title={tr('fwRules.moveUp', 'Move up')}
                   >
-                    ↑
+                    <Icon name="i-arrow-up" size={14} />
                   </button>
                   <button
                     class="btn icon-only ghost"
@@ -175,7 +176,7 @@
                     disabled={busy || idx === rules.length - 1}
                     title={tr('fwRules.moveDown', 'Move down')}
                   >
-                    ↓
+                    <Icon name="i-arrow-down" size={14} />
                   </button>
                   <button class="btn sm" onclick={() => onEdit(r)} disabled={busy}>{tr('common.edit', 'Edit')}</button>
                   <button class="btn sm" onclick={() => onToggle(r)} disabled={busy}>
@@ -188,7 +189,7 @@
                     title={tr('common.delete', 'Delete')}
                     aria-label={tr('fwRules.deleteRule', 'Delete rule {v}', { v: r.name || 'Unnamed' })}
                   >
-                    ✕
+                    <Icon name="i-trash" size={15} />
                   </button>
                 {/if}
               </td>
@@ -275,7 +276,7 @@
                 disabled={busy || idx === 0}
                 title={tr('fwRules.moveUp', 'Move up')}
               >
-                ↑
+                <Icon name="i-arrow-up" size={14} />
               </button>
               <button
                 class="btn icon-only ghost"
@@ -283,7 +284,7 @@
                 disabled={busy || idx === rules.length - 1}
                 title={tr('fwRules.moveDown', 'Move down')}
               >
-                ↓
+                <Icon name="i-arrow-down" size={14} />
               </button>
               <button
                 class="btn icon-only ghost"
@@ -292,7 +293,7 @@
                 title={tr('common.delete', 'Delete')}
                 aria-label={tr('fwRules.deleteRule', 'Delete rule {v}', { v: r.name || 'Unnamed' })}
               >
-                ✕
+                <Icon name="i-trash" size={15} />
               </button>
             </div>
           {/if}

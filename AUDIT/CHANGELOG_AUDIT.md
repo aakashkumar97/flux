@@ -1,5 +1,43 @@
 # CHANGELOG_AUDIT
 
+## U-ICONS: a clearer icon set (2026-12-27)
+- User request: professional, fitting icons everywhere. All icons are drawn by Flux on one 24 px grid with one line weight; 35 redrawn, 44 new. Every page has its own icon (before, 5 pages shared the Wi-Fi arcs, 4 the traffic dial, 3 the port, 3 the shield). VPN is no longer the same padlock as "locked"; Kick shows Wi-Fi off; Block shows a stop sign; delete buttons show a bin.
+- Text characters used as icons (✕ ✎ ⚙ ▾ ▲ ↗) are icons now, with labels for screen readers where they were missing (Firewall rule Cancel, MAC filter remove). Device names also pick camera, watch, NAS and smart home icons.
+- i-map and i-qos stay as ids for third-party plugins, with the new drawings.
+- Tests: tests/icons.test.ts (new: used icons exist, one grid, one icon per page, no text characters), three tests adjusted. Seen at 375/1024/1440, light and dark.
+- Backup: AUDIT/.backup/U-ICONS/. Suggested commit: `feat(ui): new icon set with one fitting icon per page and action`
+
+## U-ERASE: a removed access point keeps none of the network's passwords (2026-12-27)
+- User request. Removing an Adopted AP (from the Gateway, or with Leave on the AP itself) now erases, as the last step, the Gateway's Wi-Fi password, the saved copies of settings that contain it, and mesh keys. If the AP uses the Gateway's admin password, a new one must be set. If the AP goes back to its earlier settings, its own Wi-Fi comes back; otherwise its main Wi-Fi is off. A Monitored AP keeps its own settings.
+- Found on hardware: OpenWrt keeps the previous Wi-Fi configuration, with the password, in RAM (/var/run/hostapd-*.conf.prev). It is removed too, once the Wi-Fi has restarted.
+- Limit: the AP must be reachable and signed in. A lost or stolen AP cannot be erased: change the passwords.
+- Tests: tests/beacon-erase.test.ts, scripts/test/erase-checks.sh, HIL ER1 to ER4 pass on R1 + R2, after adopting automatically (S1d, S1e), by code (J0, J1, J2) and with the Gateway password.
+- Backup: AUDIT/.backup/U-ERASE/. Suggested commit: `feat(mesh): erase the network's passwords from a removed access point`
+
+## U-READY-CARD: clearer "Ready to add" card (2026-12-27)
+- User request (screenshot): each router is a tile with its icon, name, Flux version, IP and MAC address on one line and an Add button; before, name, addresses and version wrapped in a narrow column. The form opens inside the tile with visible labels and one sentence about the chosen mode. On phones the button takes the full width.
+- Tests: tests/ready-adopt.test.ts (+1); HIL specs find the Add button by card. Seen at 320/375/1024/1440, light and dark.
+- Backup: AUDIT/.backup/U-READY-CARD/. Suggested commit: `feat(ui): redesign the Ready to add card`
+
+## U-ROAM-NAME: roaming help on a band that starts late (2026-12-27)
+- Found on R1 while testing mesh Wi-Fi: usteer reads the name of a network once, when hostapd registers it. On a radio that also carries the Wi-Fi uplink (or listens for radar first) the access point is not started yet, so the name stayed empty after every radio restart, until usteer was restarted. That band then got no roaming help between routers, while Roaming health said "All good".
+- New service flux-roam (roam-names.uc, 1.2 MB, asleep until hostapd or usteer registers something): restarts usteer when a running access point has no name, at most 3 times in 10 minutes. It changes no settings and leaves a stopped usteer alone. On R1 the name is back after 9 s.
+- HIL helpers refuse to write an empty config (assertNotEmptyConfig): a failed beforeAll had emptied wireless and usteer on both lab routers; restored from the backup. s2-adopted, s2-roam-health, s2-roam-toggles and s0-wifi-allbands no longer assume the old lab network names.
+- Tests: scripts/test/roam-names-checks.sh (new), tests/hil-guard.test.ts (new), tests/roam-names.test.ts (new), HIL row RN1.
+- Backup: AUDIT/.backup/U-ROAM-NAME/. Suggested commit: `fix(mesh): keep roaming help working after a radio restart`
+
+## U-HEAL-SVC: Wireless Backhaul survives a firmware upgrade (2026-12-26)
+- The copy of Flux carried over a firmware upgrade missed flux-backhaul, flux-usage and 98-flux-mesh-guard. They travel now, and the first boot enables them and starts the link service at once (OpenWrt makes that boot's service list before the files are unpacked), so an access point without a cable comes back.
+- When the feed's Flux is newer than the carried-over one, apk kept the old files under /etc and wrote the new ones beside them (.apk-new): the old service stayed and the internet-event script ran twice. heal now puts the package's files in place.
+- Tests: tests/flux-heal.test.ts (+2: everything the packages install is in the list), scripts/test/heal-checks.sh; full rehearsal with real packages in two containers. No firmware was flashed.
+- Backup: AUDIT/.backup/U-HEAL-SVC/. Suggested commit: `fix(upgrade): keep the wireless backhaul and usage services across a firmware upgrade`
+
+## U-BW6-UPLINK: IPv6 speed limits and Wi-Fi uplink recovery on the router (2026-12-26)
+- Download limits cover IPv6 too. The firewall learns a device's IPv6 addresses from the packets it sends (by MAC address, forgotten after 1 h); IPv4 and IPv6 share one limit. Lab, 20 Mbps limit: IPv6 20 Mbps, both at once 25 Mbps together, a new IPv6 address limited as well, another device not limited. Flow offloading can still bypass limits.
+- HW-22: OpenWrt 25.12.7 leaves an interface on a Wi-Fi client off after its settings change, also after the change is undone. The router now restarts it by itself (uplink-revive.uc, started by hotplug 97-flux-uplink on ifdown): back after 14 to 22 s, static and DHCP. Left alone: stopped by the user, upstream Wi-Fi off, Wi-Fi restart. At most 3 restarts in 10 minutes.
+- Tests: tests/bandwidth.test.ts, tests/fw-include.test.ts, scripts/test/uplink-bw-checks.sh (new; the IPv6 checks fail on the old rules). plugin-checks.sh starts the backhaul service before it compares the ACL.
+- Backup: AUDIT/.backup/U-BW6-UPLINK/. Suggested commits: `feat(firewall): speed limits cover IPv6` and `fix(network): bring a stuck Wi-Fi uplink back without a browser`
+
 ## U-LEFT-UI: leftover screen fixes and clearer Wi-Fi names (2026-12-26)
 - Names (user): "All Bands" and "Active on All Bands" are "Unified Wi-Fi" (Main Wi-Fi and a Beacon's Wi-Fi tab), "On Some Bands Only" is "Separate Wi-Fi per Band" and sits below "Add Unified Wi-Fi", the wizard says "All unified (...)". Buttons that say what happens ("Create on all bands") are unchanged. HIL specs, matrix and coverage use the new names; not run.
 - Beacons: a card too narrow for the table (1024 px and below, beside the sidebar) shows the phone cards, so Remove is no longer cut off. Device drawer: Save fits at 320 and 375 px.

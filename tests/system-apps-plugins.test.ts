@@ -436,7 +436,7 @@ test('qr.ts, plugins.ts, and nav.ts maintain QR payloads, plugin nav merging, an
   for (const p of QUICK_PAGES) {
     assert.match(pageVisual(p.id).icon, /^i-/);
   }
-  assert.equal(pageVisual('iot').icon, 'i-cpu');
+  assert.equal(pageVisual('iot').icon, 'i-smart-home');
   assert.equal(pageVisual('guest').tone, 'good');
 
   // Global search matches both tab names and full page titles (e.g. "Operation Mode" & "Access Point")

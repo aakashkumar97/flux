@@ -18,6 +18,7 @@ import { MeshActionReply, MeshNodes, MeshStatus, callChecked, getUciConfig, noUc
 import { errorText } from './errors';
 import { mirrorSchedulesToAp, removeMirroredSchedules } from './wifiScheduleMesh';
 import { loadWifiSchedules } from './wifiSchedule';
+import { eraseConfirmed, eraseResult, prepareErase, type EraseChoice } from './beaconErase';
 
 export interface GatewayWifiProfile {
   meshId: string;
@@ -400,6 +401,8 @@ export interface RemoveBeaconOptions {
    * no leave; the router keeps its mesh settings.
    */
   dropOnly?: boolean;
+  /** Delete this network's Wi-Fi password and every saved copy from the router, and give it this admin password. */
+  erase?: EraseChoice;
 }
 
 export interface RemoveBeaconResult {
@@ -411,6 +414,8 @@ export interface RemoveBeaconResult {
    * changed on either router; sign in to it (Manage), then Remove again, or choose dropOnly.
    */
   needsSignIn?: boolean;
+  /** Only with `erase`: true = checked and gone, false = something is left, null = it did not answer. */
+  erased?: boolean | null;
   message: string;
 }
 
@@ -434,6 +439,7 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
   let remoteCleared = false;
   let restoreNote = '';
   let snapshotRestored = false;
+  let erased: boolean | null = null;
 
   if (!getBeaconAuthState(ip).authenticated) {
     await autoAuthenticateBeacons([ip]).catch(() => {});
@@ -456,7 +462,11 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
     };
   }
 
+  const erase = opts.dropOnly ? null : (opts.erase ?? null);
+  const monitored = opts.mode === 'monitor';
   if (!opts.dropOnly && getBeaconAuthState(ip).authenticated) {
+    let keys: string[] = [];
+    let said: boolean | undefined;
     try {
       const client = getBeaconClient(ip);
       // Leaving takes its wireless link away; without a cable nobody could reach it any more.
@@ -475,6 +485,16 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
           )
         };
       }
+      if (erase) {
+        const nothing = { remoteCleared: false, snapshotRestored: false, gatewayRemoved: false };
+        try {
+          const prep = await prepareErase(client, label, { password: erase.password, monitored });
+          if (prep.stop) return { ...nothing, message: prep.stop };
+          keys = prep.keys;
+        } catch (e) {
+          return { ...nothing, message: tr('meshSync.eraseNotStarted', '{label} was not removed. {why}', { label, why: errorText(e, '') }) };
+        }
+      }
       // Its copies of Gateway Wi-Fi schedules go with it (the AP's leave also drops them; this covers
       // an AP running an older flux-mesh).
       await removeMirroredSchedules(client).catch(() => 0);
@@ -486,7 +506,7 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
         MeshActionReply,
         'flux.mesh',
         'leave',
-        { restore_snapshot: wantRestore && !safeHint ? true : wantRestore },
+        { restore_snapshot: wantRestore && !safeHint ? true : wantRestore, ...(erase ? { erase: true } : {}) },
         { retries: 0, timeoutMs: TIMEOUT_MS.meshAction },
         client
       );
@@ -495,6 +515,7 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
         // An older flux-mesh does not say whether it restored; then the request is all we know.
         snapshotRestored = wantRestore && r.restored !== false;
         restoreNote = typeof r?.note === 'string' ? r.note : '';
+        said = r.erased;
       }
     } catch {
       // A restore reloads the beacon's network and Wi-Fi inside the call, so the reply is often lost
@@ -505,6 +526,19 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
       }
       /* Otherwise the beacon may be unplugged/offline — still drop the stale Gateway entry below */
     }
+    if (erase && !remoteCleared) {
+      // Dropping it now would leave a router with the passwords that nobody looks after any more.
+      return {
+        remoteCleared: false,
+        snapshotRestored: false,
+        gatewayRemoved: false,
+        message: tr('meshSync.eraseNoLeave', '{label} did not leave the network, so nothing was erased and it stays in the list.{pw} Try Remove again.', {
+          label,
+          pw: erase.password ? ` ${tr('beaconErase.passwordChanged', 'Its admin password is the new one.')}` : ''
+        })
+      };
+    }
+    if (erase) erased = await eraseConfirmed(getBeaconClient(ip), keys, said, monitored);
   }
 
   let gatewayRemoved: boolean;
@@ -535,5 +569,6 @@ export async function removeBeaconFromNetwork(opts: RemoveBeaconOptions): Promis
         { label, ip }
       );
 
-  return { remoteCleared, snapshotRestored, gatewayRemoved, message };
+  if (!erase || !remoteCleared) return { remoteCleared, snapshotRestored, gatewayRemoved, message };
+  return { remoteCleared, snapshotRestored, gatewayRemoved, erased, message: `${message} ${eraseResult(erased, Boolean(erase.password))}` };
 }

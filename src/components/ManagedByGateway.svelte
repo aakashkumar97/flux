@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { tr } from '../lib/i18n';
   // The one "this is the Gateway's job" panel shown on an Adopted AP (see nav.GATEWAY_ONLY_PAGES / GATEWAY_ONLY_TABS).
   import { pageMeta } from '../lib/stores';
@@ -22,7 +23,7 @@
     <p class="u-m-0-0-6"><span class="statechip st-ok">{tr('common.managedByGateway', 'Managed by Gateway')}</span></p>
     <p class="u-m-8-0-14">{reason}</p>
     {#if gwUrl}
-      <a class="btn primary" href={gwUrl} target="_blank" rel="noopener">{tr('managedByGateway.openTheGateway', 'Open the Gateway ({gatewayIp}) ↗', { gatewayIp: $meshMembership.gatewayIp })}</a>
+      <a class="btn primary" href={gwUrl} target="_blank" rel="noopener">{tr('managedByGateway.openGatewayLink', 'Open the Gateway ({gatewayIp})', { gatewayIp: $meshMembership.gatewayIp })} <Icon name="i-external" size={14} /></a>
     {/if}
   </div>
 </div>

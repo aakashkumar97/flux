@@ -1,20 +1,32 @@
 // S2 Gateway + Adopted AP, "joined" stage: what the Gateway changes reaches the AP for real, the fleet
 // views tell the truth, and the AP's own Flux shows it is managed. R1 = Gateway, R2 = Adopted AP.
 import { test, expect, type Page } from '@playwright/test';
-import { GW, AP, sh, shIn, uciGet, uciChanges, waitFor, runningAps, configSnapshot, changedConfigs } from './lib/router';
+import { GW, AP, sh, shIn, uciGet, uciChanges, waitFor, runningAps, configSnapshot, changedConfigs, mainWifi } from './lib/router';
 import { sweepRoutes } from './lib/sweep';
 import { GATEWAY_ONLY_PAGES } from '../../src/lib/nav';
 import { signIn, openRoute, openBand, keepChanges, clickIfShown } from './lib/ui';
 import { probeWifi, cleanupProbe } from './lib/wifiClient';
 
 test.describe.configure({ mode: 'serial' });
-test.afterAll(() => cleanupProbe(GW));
+// The owner's Wi-Fi, whatever it is called: renamed for the test and ALWAYS put back, byte for byte.
+const wifiRaw = (ip: string) => sh(ip, 'cat /etc/config/wireless; echo .').slice(0, -1);
+const wifi0: Record<string, string> = {};
+test.afterAll(() => {
+  cleanupProbe(GW);
+  for (const ip of [GW, AP]) {
+    if (!wifi0[ip] || wifiRaw(ip) === wifi0[ip]) continue;
+    console.log(`S2 restoring wireless on ${ip}`);
+    shIn(ip, 'cat > /etc/config/wireless; wifi reload', wifi0[ip]);
+  }
+});
 test.beforeAll(() => {
   expect(uciGet(AP, 'flux.mesh.role'), 'R2 is adopted (run s1 first)').toBe('agent');
   expect(uciGet(AP, 'flux.mesh.mode')).toBe('adopt');
+  for (const ip of [GW, AP]) wifi0[ip] = wifiRaw(ip);
 });
 
-const KEY = 'qv7Rk2mW#z9pLx4';
+const gw24 = () => mainWifi(GW);
+const ap24 = () => mainWifi(AP);
 const apBssid = (phy: string) => sh(AP, `cat /sys/class/net/${phy}-ap0/address`).trim();
 
 /** Main Wi-Fi 2.4 GHz rename on the Gateway, in this tab (no reload: beacon trust lives in the tab). */
@@ -29,10 +41,11 @@ async function renameMain24(page: Page, name: string) {
 
 /** R2 really runs `ssid` on 2.4 GHz: UCI, nothing staged, hostapd, and a client joins R2's own radio. */
 async function expectApRuns(ssid: string) {
-  expect(await waitFor(() => uciGet(AP, 'wireless.default_radio0.ssid') === ssid, 120_000, 3000), `R2 UCI ssid = ${ssid}`).toBe(true);
+  expect(await waitFor(() => uciGet(AP, `${ap24()}.ssid`) === ssid, 120_000, 3000), `R2 UCI ssid = ${ssid}`).toBe(true);
   expect(uciChanges(AP), 'nothing left staged on R2').toBe('');
   expect(await waitFor(() => runningAps(AP).includes(ssid), 90_000), `R2 hostapd runs ${ssid}`).toBe(true);
-  expect(uciGet(AP, 'wireless.default_radio0.key'), 'key unchanged on R2').toBe(KEY);
+  const KEY = uciGet(GW, `${gw24()}.key`);
+  expect(uciGet(AP, `${ap24()}.key`) === KEY, 'R2 has the Gateway key').toBe(true);
   expect(uciGet(AP, 'flux.mesh.profile_rev'), 'R2 stores the Gateway profile revision').toBe(
     String(JSON.parse(sh(GW, 'ubus call flux.mesh status')).profile_rev)
   );
@@ -48,11 +61,14 @@ test('@mutate @s2 S2 Gateway SSID rename: untrusted AP goes Out of sync, Sync no
 
   // 1. Fresh tab: R2 not confirmed here, so the Gateway must NOT send its password; R2 is flagged instead.
   const A = 'FluxHIL-24s';
-  const before = uciGet(AP, 'wireless.default_radio0.ssid');
-  await renameMain24(page, uciGet(GW, 'wireless.default_radio0.ssid') === A ? 'FluxHIL-24t' : A);
-  const first = uciGet(GW, 'wireless.default_radio0.ssid');
+  const before = uciGet(AP, `${ap24()}.ssid`);
+  const own = uciGet(GW, `${gw24()}.ssid`);
+  expect(own).not.toBe(A);
+  await renameMain24(page, A);
+  const first = uciGet(GW, `${gw24()}.ssid`);
+  expect(first).toBe(A);
   await expect(page.locator('.toast').filter({ hasText: /Out of sync/ }).first()).toBeVisible({ timeout: 60_000 });
-  expect(uciGet(AP, 'wireless.default_radio0.ssid'), 'untrusted AP untouched').toBe(before);
+  expect(uciGet(AP, `${ap24()}.ssid`), 'untrusted AP untouched').toBe(before);
 
   await openRoute(page, 'beacons');
   const row = page.locator('.main tr').filter({ hasText: AP });
@@ -67,9 +83,9 @@ test('@mutate @s2 S2 Gateway SSID rename: untrusted AP goes Out of sync, Sync no
   await expectApRuns(first);
 
   // 2. Same tab, R2 now trusted: the next Gateway change syncs on its own after Keep.
-  await renameMain24(page, 'FluxHIL-24');
+  await renameMain24(page, own);
   await expect(page.locator('.toast').filter({ hasText: /synced to 1 Adopted AP/ }).first()).toBeVisible({ timeout: 120_000 });
-  await expectApRuns('FluxHIL-24');
+  await expectApRuns(own);
 
   // The Beacons list no longer flags R2.
   await openRoute(page, 'beacons');
@@ -111,7 +127,7 @@ test('@mutate @s2 S2-R Roaming: usteer peers see each other; a Gateway steering 
     await waitFor(() => seen().length >= 2, 60_000, 3000);
     const names = seen();
     console.log(`${me} sees ${other}:`, names);
-    expect(names, `${me} usteer sees ${other}'s SSIDs`).toEqual(['FluxHIL-24', 'FluxHIL-5']);
+    expect(names, `${me} usteer sees ${other}'s SSIDs`).toEqual(['radio0', 'radio1'].map((r) => uciGet(other, `${mainWifi(other, r)}.ssid`)).sort());
   }
   const level = async (v: '-70' | '-75') => {
     await openRoute(page, 'mesh');

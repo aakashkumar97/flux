@@ -99,7 +99,7 @@
                   {#each signalBars(n.signal) as on, i (i)}<i class:on style="height:{(i + 1) * 3 + 2}px"></i>{/each}
                 </span>
                 <span class="dn u-ml-8"><b>{n.ssid}</b><small>{n.bandLabel} · {n.radio}</small></span>
-                {#if n.locked}<Icon name="i-vpn" size={15} />{:else}<span class="hint">{tr('common.open', 'open')}</span>{/if}
+                {#if n.locked}<Icon name="i-lock" size={15} />{:else}<span class="hint">{tr('common.open', 'open')}</span>{/if}
               </button>
             {/each}
           </div>

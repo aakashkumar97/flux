@@ -273,7 +273,7 @@ export default {
   id: 'mesh',
   title: 'Mesh Wi-Fi',
   group: 'Network',
-  icon: 'i-ext',
+  icon: 'i-mesh',
   order: 5,
   commands: [{ label: 'Open Mesh Wi-Fi', run: () => { location.hash = 'hub-wifi/mesh'; } }],
 
@@ -960,7 +960,7 @@ export default {
           ? {
               title: L.title,
               confirmLabel: L.confirmLabel,
-              paragraphs: [L.adopted(status.gateway_ip || '192.168.1.1'), L.limitsNote],
+              paragraphs: [L.adopted(status.gateway_ip || '192.168.1.1'), L.limitsNote, ...(L.eraseInBeacons ? [L.eraseInBeacons()] : [])],
               checkbox: canRestore ? L.restoreLabel : '',
               checkboxHint: canRestore ? L.restoreHint : ''
             }

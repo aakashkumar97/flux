@@ -25,7 +25,7 @@
   <div class="panel-b u-p-14 u-grid u-gap-10">
     <div class="dr-head">
       <span class="u-inline-flex u-items-center u-gap-7 u-fw-600 u-fs-14-5">
-        <Icon name="i-clock" size={16} /> {tr('common.parentalSchedule', 'Parental schedule')}
+        <Icon name="i-schedule" size={16} /> {tr('common.parentalSchedule', 'Parental schedule')}
       </span>
       <label class="toggle">
         <input aria-label={tr('drawerParental.enableParentalSchedule', 'Enable parental schedule')} type="checkbox" bind:checked={draft.enabled} disabled={busy || !canEdit || (locked && !draft.enabled)} />

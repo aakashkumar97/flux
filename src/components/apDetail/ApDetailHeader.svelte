@@ -114,12 +114,12 @@
       {tr('apDetailHeader.reboot', 'Reboot')}
     </button>
     <a
-      class="btn sm u-min-w-auto u-h-32 u-p-0-12 u-text-decoration-none u-inline-flex u-items-center"
+      class="btn sm u-min-w-auto u-h-32 u-p-0-12 u-text-decoration-none u-inline-flex u-items-center u-gap-6"
       href={luciHref}
       target="_blank"
       rel="noopener noreferrer"
     >
-      {tr('apDetailHeader.openLuci', 'Open LuCI ↗')}
+      {tr('apDetailHeader.openLuciLink', 'Open LuCI')} <Icon name="i-external" size={13} />
     </a>
     {#if onRemoveBeacon}
       <button

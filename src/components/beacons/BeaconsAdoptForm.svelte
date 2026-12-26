@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // Join modal, Adopt: this router's LAN address and gateway as a Wired Access Point, and what will change.
   import { isIpv4 } from '../../lib/validate';
@@ -55,7 +56,7 @@
       <div class="u-flex u-gap-6">
         {#if !editApIp}
           <button class="btn sm ghost" type="button" onclick={() => (editApIp = true)} title={tr('beaconsAdoptForm.editLanIp', 'Edit LAN IP')}>
-            {tr('beaconsAdoptForm.edit', '✎ Edit')}
+            <Icon name="i-edit" size={13} /> {tr('common.edit', 'Edit')}
           </button>
         {/if}
         {#if joinPreview && adoptIpConflict !== 'ok'}
@@ -93,7 +94,7 @@
       <label class="lbl" for="beacon-ap-gw">{tr('common.gatewayAddress', 'Gateway address')}</label>
       {#if !editApGw}
         <button class="btn sm ghost" type="button" onclick={() => (editApGw = true)} title={tr('beaconsAdoptForm.editGatewayAddress', 'Edit Gateway address')}>
-          {tr('beaconsAdoptForm.edit', '✎ Edit')}
+          <Icon name="i-edit" size={13} /> {tr('common.edit', 'Edit')}
         </button>
       {/if}
     </div>
@@ -116,11 +117,11 @@
 
 <div class="ro-box u-w-100p u-mt-8">
   <div class="ro-row">
-    <span class="ro-tag">{alreadyAp ? tr('beaconsAdoptForm.alreadySet', '✓ Already set') : tr('beaconsAdoptForm.willChange', '⚙ Will change')}</span>
+    <span class="ro-tag"><Icon name={alreadyAp ? 'i-check' : 'i-edit'} size={12} />{alreadyAp ? tr('beaconsAdoptForm.alreadySetTag', 'Already set') : tr('beaconsAdoptForm.willChangeTag', 'Will change')}</span>
     <span class="ro-sub">{tr('beaconsAdoptForm.dhcpv4OffIpv6RaDhcpv6', 'DHCPv4 off, IPv6 RA / DHCPv6 / NDP off, WAN disabled & firewall stopped')}</span>
   </div>
   <div class="ro-row">
-    <span class="ro-tag">{tr('beaconsAdoptForm.willSync', '⚙ Will sync')}</span>
+    <span class="ro-tag"><Icon name="i-refresh" size={12} />{tr('beaconsAdoptForm.willSyncTag', 'Will sync')}</span>
     <span class="ro-sub">
       {tr('beaconsAdoptForm.wiFiCountry80211r', 'Wi-Fi ({v}), country ({v2}), 802.11r, usteer, Gateway NTP & timezone', { v: (joinPreview?.ssid_names || []).join(', ') || 'Main SSID', v2: joinPreview?.country ||
         'Driver default' })}

@@ -39,6 +39,7 @@ fi
 [ -x /etc/init.d/umdns ] && /etc/init.d/umdns enable 2>/dev/null
 # On a package upgrade OpenWrt starts a new service but does not enable it, so it would be gone after a restart.
 [ -x /etc/init.d/flux-backhaul ] && /etc/init.d/flux-backhaul enable 2>/dev/null
+[ -x /etc/init.d/flux-roam ] && /etc/init.d/flux-roam enable 2>/dev/null
 
 # Strip unsupported WNM / bss_transition UCI flags when running wpad-basic* (avoids hostapd <inline> errors)
 if [ -x /usr/libexec/rpcd/flux.mesh ] && uci -q show wireless >/dev/null 2>&1; then

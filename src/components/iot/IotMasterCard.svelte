@@ -38,7 +38,7 @@
   <div class="panel-b master-toggle-card">
     <div class="master-toggle-info">
       <span class="hcard-ic tone-warn u-w-34 u-h-34 u-radius-10" aria-hidden="true">
-        <Icon name="i-cpu" size={18} />
+        <Icon name="i-smart-home" size={18} />
       </span>
       <div>
         <h2 class="u-m-0 u-fs-15-5 u-fw-700">

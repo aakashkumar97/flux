@@ -64,7 +64,7 @@
     <div class="panel-b">
       {#each policies as p, i (i)}
         <div class="devrow2 u-cursor-default">
-          <span class="ic"><Icon name="i-vpn" size={18} /></span>
+          <span class="ic"><Icon name="i-route" size={18} /></span>
           <span class="dn"><b>{p.name}</b><small class="mono">{p.srcAddr} → {p.iface}</small></span>
           {#if !$session.readOnly}<button
               class="btn sm ghost"

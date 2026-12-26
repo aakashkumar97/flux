@@ -625,7 +625,7 @@ test('Mesh Wi-Fi Leave on an Adopted AP uses the Beacons popup: same wording, sa
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(asked[0].title, LEAVE_NETWORK.title);
   assert.equal(asked[0].confirmLabel, LEAVE_NETWORK.confirmLabel);
-  assert.deepEqual(asked[0].paragraphs, [LEAVE_NETWORK.adopted('192.168.1.1'), LEAVE_NETWORK.limitsNote]);
+  assert.deepEqual(asked[0].paragraphs, [LEAVE_NETWORK.adopted('192.168.1.1'), LEAVE_NETWORK.limitsNote, LEAVE_NETWORK.eraseInBeacons()]);
   assert.equal(asked[0].checkboxHint, LEAVE_NETWORK.restoreHint, 'hint under the checkbox, as on Beacons');
   assert.equal(asked[0].checkbox, LEAVE_NETWORK.restoreLabel);
   assert.deepEqual(leaves, [{ restore_snapshot: true }]);

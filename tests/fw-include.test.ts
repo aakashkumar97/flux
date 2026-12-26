@@ -138,6 +138,16 @@ test('fw-include.sh is safe for fw4 sourcing and ACL drops legacy flux-bw.nft gr
   assert.match(mk, /nft delete table inet flux/);
 });
 
+test('the Wi-Fi uplink recovery is packaged, survives an upgrade and starts only on ifdown (HW-22)', () => {
+  const files = ['etc/hotplug.d/iface/97-flux-uplink', 'usr/libexec/flux/uplink-revive.uc'];
+  for (const f of files) {
+    assert.ok(read('openwrt/Makefile').includes(`./files/${f} $(1)/${f}`), f);
+    assert.ok(read('scripts/hil/deploy.sh').includes(`openwrt/files/${f} /${f} 755`), f);
+  }
+  assert.match(read('openwrt/files/lib/upgrade/flux.sh'), /iface\/97-flux-uplink/);
+  assert.match(read(`openwrt/files/${files[0]}`), /"\$ACTION" = "ifdown"/);
+});
+
 test('fw-rules.uc uses 2-arg index() safe for OpenWrt ucode (no infinite loop on quoted values)', () => {
   const uc = read('openwrt/files/usr/libexec/flux/fw-rules.uc');
   assert.doesNotMatch(uc, /index\(\s*line\s*,\s*"'"\s*,/, 'ucode index() has no fromIndex 3rd argument');

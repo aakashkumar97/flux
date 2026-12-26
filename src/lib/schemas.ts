@@ -255,9 +255,9 @@ export const MeshStatus = reply({
   hostname: str
 });
 /** `flux.mesh info`: steering daemons present (`usteer`/`dawn` truthy) and running. */
-export const MeshInfo = reply({ usteer_active: bool, dawn_active: bool, wnm: bool });
+export const MeshInfo = reply({ usteer_active: bool, dawn_active: bool, wnm: bool, erase_on_leave: bool });
 /** `flux.mesh sync_wifi` / `leave` and similar actions: `ok` stays unknown (callers test it exactly). */
-export const MeshActionReply = reply({ message: str, note: str, profile_rev: str, restored: bool });
+export const MeshActionReply = reply({ message: str, note: str, profile_rev: str, restored: bool, erased: bool });
 /** `flux.mesh save_snapshot`: `ok` stays unknown (false or 0 both mean failure). */
 export const MeshSnapshotReply = reply({ message: str });
 /** `flux.mesh nodes` (fields Flux reads; the rest stay unknown). */

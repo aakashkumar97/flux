@@ -90,7 +90,7 @@
         disabled={busy || !canEdit || ($monitoredDhcpOff && !blocked)}
         title={$monitoredDhcpOff && !blocked ? tr('parentalOnGateway.title', 'Parental rules are set on the Gateway.') : undefined}
       >
-        <Icon name="i-shield" size={15} />
+        <Icon name={blocked ? 'i-shield' : 'i-ban'} size={15} />
         {blocked ? tr('parentalDeviceHead.unblockInternet', 'Unblock Internet') : tr('parentalDeviceHead.blockInternet', 'Block Internet')}
       </button>
     </div>

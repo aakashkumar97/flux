@@ -132,3 +132,14 @@ test('Ready to adopt card: error state with retry, HTTP consent modal, 10-minute
   assert.doesNotMatch(card, /\{@html/);
   assert.match(readFileSync('src/screens/Beacons.svelte', 'utf8'), /<ReadyToAdoptCard/);
 });
+
+test('Ready to add: one tile per router with icon, version and address; the form has visible labels and explains the mode', () => {
+  const card = readFileSync('src/components/beacons/ReadyToAdoptCard.svelte', 'utf8');
+  assert.match(card, /<li class="ra-item" class:open>/);
+  assert.match(card, /name="d-router"/);
+  assert.match(card, /\{#if n\.name\}<span>\{n\.ip\}<\/span>/, 'without a name the address is the title, not shown twice');
+  assert.match(card, /<label class="ra-lbl" for=\{pwId\}>/);
+  assert.match(card, /aria-label=\{tr\('readyAdopt\.addNamed'/, 'each Add button says which router');
+  assert.match(card, /readyAdopt\.adoptNote[\s\S]*readyAdopt\.monitorNote/);
+  assert.match(card, /\.ra-addr span \{\s*white-space: nowrap/, 'an address never breaks in the middle');
+});

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // Zone forwardings (who can reach what): remove one, or allow a new source → destination pair.
   import type { FwForward, FwZone } from '../../lib/firewall';
@@ -27,7 +28,7 @@
               class="chip-x"
               type="button"
               aria-label={tr('fwForwarding.removeForwarding', 'Remove forwarding {src} → {dest}', { src: f.src, dest: f.dest })}
-              onclick={() => onDelete(f.id)}>✕</button
+              onclick={() => onDelete(f.id)}><Icon name="i-x" size={11} /></button
             >{/if}
         </span>
       {/each}
@@ -55,6 +56,6 @@
     color: var(--muted);
     cursor: pointer;
     padding: 0 2px;
-    font-size: 11px;
+    vertical-align: -1px;
   }
 </style>

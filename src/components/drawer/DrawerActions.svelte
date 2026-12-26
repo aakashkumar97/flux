@@ -61,7 +61,7 @@
       disabled={busy || !canEdit || ($monitoredDhcpOff && !blocked)}
       title={$monitoredDhcpOff && !blocked ? tr('parentalOnGateway.title', 'Parental rules are set on the Gateway.') : undefined}
     >
-      <Icon name="i-shield" size={15} />
+      <Icon name={blocked ? 'i-shield' : 'i-ban'} size={15} />
       {blocked ? tr('drawerActions.unblockInternet', 'Unblock Internet') : tr('drawerActions.blockInternet', 'Block Internet')}
     </button>
   </div>
@@ -77,7 +77,7 @@
         disabled={busy}
         title={tr('common.disconnectFromWiFi', 'Disconnect from Wi-Fi')}
       >
-        <Icon name="i-wifi" size={15} /> {tr('common.kick', 'Kick')}
+        <Icon name="i-wifi-off" size={15} /> {tr('common.kick', 'Kick')}
       </button>
     {/if}
     <button

@@ -69,6 +69,14 @@ for h in $(x "ls /usr/libexec/rpcd/ | grep '^flux\\.'"); do
     printf '%s\n' "$acl_methods" | grep -qx "$h.$m" || bad "$h.$m is not granted by any ACL file"
   done
 done
+# flux.backhaul is published by a service that runs only on routers with wireless links: start it by hand.
+for f in backhaul.uc backhaul-rules.uc; do docker cp "$ROOT/openwrt/files-mesh/usr/libexec/flux/$f" "$C:/usr/libexec/flux/" >/dev/null 2>&1; done
+# ucode-mod-nl80211 comes with OpenWrt's Wi-Fi packages; the rootfs image has none.
+x "apk add ucode-mod-nl80211 >/dev/null 2>&1"
+x "setsid ucode /usr/libexec/flux/backhaul.uc >/dev/null 2>&1 </dev/null & sleep 3"
+for m in $(x "ubus -v list flux.backhaul" | sed -n 's/^[[:space:]]*"\([a-z_]*\)":.*/\1/p' | sort -u); do
+  printf '%s\n' "$acl_methods" | grep -qx "flux.backhaul.$m" || bad "flux.backhaul.$m is not granted by any ACL file"
+done
 for am in $acl_methods; do
   obj=${am%.*}; m=${am##*.}
   x "ubus -v list $obj" | grep -q "\"$m\":" || bad "ACL grants $am, which the helper does not register"

@@ -67,8 +67,8 @@
   </div>
   <p class="hint pc-bw-note">
     {tr(
-      'parentalBandwidth.ipv6Note',
-      'The download limit applies to the device’s IPv4 traffic; IPv6 downloads are not limited. The upload limit covers both.'
+      'parentalBandwidth.bothFamilies',
+      'Each limit counts the device’s IPv4 and IPv6 traffic together.'
     )}
   </p>
 

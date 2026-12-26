@@ -12,7 +12,7 @@
 // traffic (that needs a wan). Adopted: the pages are Managed by Gateway (skipped).
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { GW, AP, sh, trySh, uciChanges, ubus, waitFor } from './lib/router';
+import { GW, AP, sh, trySh, uciChanges, ubus, waitFor, shIn } from './lib/router';
 import { signIn, openRoute } from './lib/ui';
 import { DUT, PEER, ON_AP, rowId, expectColumn } from './lib/dut';
 import { skipAdopted, expectDutReachable, expectFw4Loaded, restoreFirewall, keepIfReachable, awaitDutBack } from './lib/fwcol';
@@ -44,7 +44,7 @@ test.afterAll(async () => {
   if (sh(DUT, 'uci export firewall') !== fw0) {
     console.log('F afterAll: firewall differs; re-importing the start state');
     if (ON_AP) restoreFirewall(DUT, fw0);
-    else execFileSync('ssh', ['-o', 'BatchMode=yes', `root@${GW}`, 'uci import firewall && uci commit firewall && fw4 reload'], { input: fw0 });
+    else shIn(GW, 'uci import firewall && uci commit firewall && fw4 reload', fw0);
   }
 });
 
@@ -160,7 +160,7 @@ test(`@mutate @f ${rowId('F4')} DMZ → R2: R1 upstream address serves R2 from o
     if (sh(DUT, 'uci export firewall') !== fw0) {
       console.log('F4 finally: firewall differs; re-importing the start state');
       if (ON_AP) restoreFirewall(DUT, fw0);
-      else execFileSync('ssh', ['-o', 'BatchMode=yes', `root@${GW}`, 'uci import firewall && uci commit firewall && fw4 reload'], { input: fw0 });
+      else shIn(GW, 'uci import firewall && uci commit firewall && fw4 reload', fw0);
     }
     if (!ON_AP) trySh(AP, `ip route del ${lap}/32 via ${GW} dev br-lan; rm -f /www/hil-f4.txt; true`);
   }

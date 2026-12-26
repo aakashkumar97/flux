@@ -116,11 +116,11 @@
       <p>{tr('login.fullOpenwrtControlInA', 'Full OpenWrt control in a clean, fast interface built for everyday use.')}</p>
       <ul class="auth-points">
         <li>
-          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-shield" size={16} /></span>
+          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-user" size={16} /></span>
           <span>{tr('login.signsInWithYourExisting', 'Signs in with your existing router account')}</span>
         </li>
         <li>
-          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-lock" size={16} /></span>
+          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-shield" size={16} /></span>
           <span>{tr('login.runsEntirelyOnDeviceNothing', 'Runs entirely on-device — nothing leaves your LAN')}</span>
         </li>
         <li>
@@ -128,7 +128,7 @@
           <span><b>{tr('login.beacons', 'Beacons:')}</b> {tr('login.entireApFleetControlFrom', 'Entire AP fleet control from your Gateway')}</span>
         </li>
         <li>
-          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-check" size={16} /></span>
+          <span class="auth-point-ic" aria-hidden="true"><Icon name="i-undo" size={16} /></span>
           <span>{tr('login.fullRollbackSafetyLuciStays', 'Full rollback safety; LuCI stays untouched')}</span>
         </li>
       </ul>

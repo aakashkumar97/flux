@@ -48,7 +48,7 @@
           onclick={() => (editing = '')}
           disabled={busy}
         >
-          ✕
+          <Icon name="i-x" size={15} />
         </button>
       </span>
     {:else}

@@ -27,9 +27,9 @@
 
   function iconFor(kind?: LedNetDeviceKind): string {
     if (kind === 'bridge') return 'i-bridge';
-    if (kind === 'switch' || kind === 'port' || kind === 'eth') return 'i-switch';
-    if (kind === 'wifi') return 'i-ext';
-    if (kind === 'vlan') return 'i-lan';
+    if (kind === 'switch') return 'i-switch';
+    if (kind === 'wifi') return 'i-wifi';
+    if (kind === 'vlan') return 'i-segments';
     return 'i-port';
   }
 
@@ -92,7 +92,7 @@
         <span class="dev-lbl mono">{value}</span>
       {/if}
     </span>
-    <span class="dev-caret" aria-hidden="true">▾</span>
+    <span class="dev-caret" aria-hidden="true"><Icon name="i-chevron" size={14} /></span>
   </button>
 
   {#if open}
@@ -150,7 +150,7 @@
   .dev-val { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
   .dev-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dev-ico { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--muted); }
-  .dev-caret { flex-shrink: 0; color: var(--muted); font-size: 12px; }
+  .dev-caret { display: inline-flex; flex-shrink: 0; color: var(--muted); }
   .muted { color: var(--muted); font-style: italic; }
   .dev-pop {
     position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(440px, 92vw); z-index: 45;

@@ -8,8 +8,10 @@
   import { onMount } from 'svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
+  import EraseSecrets from './beacons/EraseSecrets.svelte';
+  import { leaveFromHere, newPasswordProblem } from '../lib/beaconErase';
   import { call } from '../lib/ubus';
-  import { noteMeshStatus } from '../lib/meshMembership';
+  import { meshMembership, noteMeshStatus } from '../lib/meshMembership';
   import { session } from '../lib/stores';
   import { toast } from '../lib/toast';
 
@@ -25,6 +27,9 @@
   let restoreFailed = $state(false);
   let confirmOpen = $state(false);
   let busy = $state(false);
+  let erase = $state(true);
+  let newPassword = $state('');
+  const monitored = $derived($meshMembership?.mode === 'monitor');
 
   onMount(() => {
     void call<{ state?: string; gateway_ip?: string; restore_failed?: boolean }>('flux.mesh', 'check_gateway', {}, { retries: 0, timeoutMs: TIMEOUT_MS.meshCheckGateway })
@@ -39,15 +44,14 @@
   async function leave() {
     busy = true;
     try {
-      const r = await call<{ ok?: boolean; role?: string; message?: string }>('flux.mesh', 'leave', { restore_snapshot: false }, { retries: 0, timeoutMs: TIMEOUT_MS.meshAction });
-      if (r?.ok === false) throw new Error(r.message || tr('meshMembershipBanner.theRouterRefusedToLeave', 'The router refused to leave the mesh.'));
+      const r = await leaveFromHere({ restore: false, monitored, erase: erase ? { password: newPassword } : null });
       const st = await call<{ role?: string }>('flux.mesh', 'status', {}, { retries: 0 });
       if (st?.role !== 'standalone') throw new Error(tr('meshMembershipBanner.leaveDidNotCompleteThe', 'Leave did not complete; the router still reports it is in the mesh.'));
       noteMeshStatus(st);
       confirmOpen = false;
       notice = '';
       restoreFailed = false;
-      toast(tr('meshMembershipBanner.thisRouterLeftTheMesh', 'This router left the mesh and can be managed on its own again.'), 'success');
+      toast([tr('meshMembershipBanner.thisRouterLeftTheMesh', 'This router left the mesh and can be managed on its own again.'), r.erased].filter(Boolean).join(' '), 'success', 8000);
       onLeft();
     } catch (e) {
       toast(errorText(e, tr('meshMembershipBanner.couldNotLeaveTheMesh', 'Could not leave the mesh')), 'error');
@@ -86,10 +90,13 @@
 <Modal
   open={confirmOpen}
   title={tr('meshMembershipBanner.leaveTheMesh', 'Leave the mesh?')}
-  message={tr('meshMembershipBanner.thisRouterKeepsItsCurrent', 'This router keeps its current Wi-Fi names, passwords and IP address. Fast roaming between routers is turned off and its Wi-Fi becomes editable here again.')}
+  message={tr('meshMembershipBanner.thisRouterKeepsItsAddress', 'This router keeps its IP address. Fast roaming between routers is turned off and its Wi-Fi can be changed here again.')}
   confirmLabel={tr('meshMembershipBanner.leaveMesh', 'Leave mesh')}
   danger={true}
   {busy}
   onConfirm={leave}
+  confirmDisabled={erase && Boolean(newPasswordProblem('unknown', newPassword))}
   onCancel={() => (confirmOpen = false)}
-/>
+>
+  <EraseSecrets bind:erase bind:password={newPassword} shared="unknown" {monitored} restore={false} disabled={busy} />
+</Modal>

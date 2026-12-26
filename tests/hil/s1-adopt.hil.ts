@@ -36,7 +36,7 @@ async function readyToAdd(page: import('@playwright/test').Page, mode: 'Adopted 
   await signIn(page, GW);
   await openRoute(page, 'beacons');
   const main = page.locator('.main');
-  await main.getByRole('button', { name: /^Add(\.\.\.|…)$/ }).first().click({ timeout: 30_000 });
+  await page.locator('.ra-card').getByRole('button', { name: /^Add / }).first().click({ timeout: 30_000 });
   await main.getByRole('button', { name: mode, exact: true }).click();
   await main.getByPlaceholder(/Root password/).fill('');
   await main.getByRole('button', { name: 'Add', exact: true }).last().click();

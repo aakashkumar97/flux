@@ -93,7 +93,7 @@
 <button class="hcard" type="button" onclick={() => go('devices')}>
   <div class="hcard-top">
     <div class="hcard-id">
-      <span class="hcard-ic tone-indigo"><Icon name="i-clients" size={18} /></span>
+      <span class="hcard-ic tone-indigo"><Icon name="i-devices" size={18} /></span>
       <span class="hcard-title">{tr('common.devices', 'Devices')}</span>
     </div>
     <span class="statechip st-ok">{tr('overviewStatusCards.online', '{count} online', { count: clients.length })}</span>
@@ -117,7 +117,7 @@
 <button class="hcard" type="button" onclick={() => go('speedlog')}>
   <div class="hcard-top">
     <div class="hcard-id">
-      <span class="hcard-ic tone-teal"><Icon name="i-qos" size={18} /></span>
+      <span class="hcard-ic tone-teal"><Icon name="i-gauge" size={18} /></span>
       <span class="hcard-title">{tr('overviewStatusCards.speed', 'Speed')}</span>
     </div>
     <span class="u-inline-flex u-items-center u-gap-6">

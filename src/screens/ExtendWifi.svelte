@@ -79,7 +79,7 @@
       <button class="devrow2 devlist-row u-w-100p u-text-left u-cursor-pointer" onclick={() => pick(n)}>
         <span class="sig u-c-accent">{#each bars(n.signal) as on, i (i)}<i class:on style="height:{(i + 1) * 3 + 2}px"></i>{/each}</span>
         <span class="dn u-ml-8"><b>{n.ssid || t('extend.hiddenNetwork', {}, '(hidden network)')}</b><small>{n.bandLabel}{n.unsupported ? ' · ' + t('extend.unsupported', {}, 'not supported') : ''}</small></span>
-        {#if n.locked}<Icon name="i-vpn" size={15} />{:else}<span class="hint">{tr('common.open', 'open')}</span>{/if}
+        {#if n.locked}<Icon name="i-lock" size={15} />{:else}<span class="hint">{tr('common.open', 'open')}</span>{/if}
       </button>
     {/each}
     {#if scanned && !results.length && !scanError}<p class="hint">{tr('extendWifi.noNetworksFound', 'No networks found.')}</p>{/if}

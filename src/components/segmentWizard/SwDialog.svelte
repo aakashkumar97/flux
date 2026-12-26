@@ -46,7 +46,7 @@
   >
     <div class="sw-head">
       <div class="sw-head-l">
-        <div class="hcard-ic tone-violet" aria-hidden="true"><Icon name="i-lan" size={19} /></div>
+        <div class="hcard-ic tone-violet" aria-hidden="true"><Icon name="i-segments" size={19} /></div>
         <div>
           <h2>{editing ? `Edit ${editing}` : tr('segmentWizard.createNetworkSegment', 'Create Network Segment')}</h2>
           <div class="muted">
@@ -59,7 +59,7 @@
         </div>
       </div>
       <button type="button" class="btn icon-only ghost" aria-label={tr('common.close', 'Close')} onclick={onCancel}>
-        ✕
+        <Icon name="i-x" size={16} />
       </button>
     </div>
 

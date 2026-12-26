@@ -110,7 +110,7 @@ test('System card: temperature and uptime are separate labelled pills; temperatu
   const card = readUi('src/components/overview/OverviewSystemCard.svelte');
   assert.match(card, /\{#if hw\.tempC != null\}\s*<span class="sys-stat t-\{tempTone\(hw\.tempC\)\}"/, 'temp pill only when a sensor exists');
   assert.match(card, /name="i-temp"[\s\S]*sr-only">Temperature</);
-  assert.match(card, /name="i-power"[\s\S]*sr-only">Uptime</);
+  assert.match(card, /name="i-timer"[\s\S]*sr-only">Uptime</);
   assert.doesNotMatch(card, /°C · /, 'no longer one run-on chip');
   assert.match(read('src/components/IconSprite.svelte'), /<symbol id="i-temp"/);
   const css = read('src/app.css');

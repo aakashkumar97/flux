@@ -132,7 +132,7 @@ async function monitoredPc2(page: Page) {
   expect(await waitFor(() => (trySh(DUT, 'iw dev phy0-ap0 station dump') ?? '').includes(MAC), 90_000, 3000), 'client on R2').toBe(true);
   await signIn(page, DUT);
   const notice = main(page).getByRole('note').filter({ hasText: 'Parental rules are set on the Gateway.' });
-  const gwLink = notice.getByRole('link', { name: `Open the Gateway (${PEER}) ↗` });
+  const gwLink = notice.getByRole('link', { name: `Open the Gateway (${PEER})` });
   const device = main(page).locator('button.devrow2').filter({ hasText: new RegExp(MAC, 'i') });
   await expect(async () => {
     await openRoute(page, 'map');

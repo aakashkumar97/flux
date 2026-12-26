@@ -1034,7 +1034,7 @@ export function mockCall(object: string, method: string, params: Record<string, 
         children: MOCK_BEACONS.filter((b) => b.uci.wireless?.flux_bh_sta).length
       };
     case 'flux.mesh.info':
-      return { backhaul_links: true, usteer: true, dawn: false, usteer_active: true, dawn_active: false, engine: 'usteer', umdns: true, wpad_mesh: true, wnm: true, monitor_join: true, snapshot_available: mockMeshSnapshotSaved, version: '3' };
+      return { backhaul_links: true, usteer: true, dawn: false, usteer_active: true, dawn_active: false, engine: 'usteer', umdns: true, wpad_mesh: true, wnm: true, monitor_join: true, erase_on_leave: true, snapshot_available: mockMeshSnapshotSaved, version: '3' };
     case 'flux.mesh.status': {
       const payload = buildMockJoinPayload();
       const rev = mockMesh.role === 'controller' ? payload.profile_rev : (mockMesh.profile_rev || payload.profile_rev);
@@ -1282,8 +1282,9 @@ export function mockCall(object: string, method: string, params: Record<string, 
     }
     case 'flux.mesh.leave':
       if (mockMesh.mode !== 'monitor') mockSetSteering(MOCK_UCI, MOCK_STEER_OFF);
+      if (params.erase && mockMesh.mode !== 'monitor') mockEraseMainWifi(MOCK_UCI);
       mockMesh = { ...mockMesh, join_id: '', role: 'standalone', mode: 'standalone', gateway_ip: '', profile_rev: '', roaming: mockMesh.mode === 'monitor' ? mockMesh.roaming : false };
-      return { ok: true, restored: Boolean(params.restore_snapshot) && mockMeshSnapshotSaved };
+      return { ok: true, restored: Boolean(params.restore_snapshot) && mockMeshSnapshotSaved, ...(params.erase ? { erased: true } : {}) };
     case 'flux.mesh.save_snapshot':
       if (mockMesh.role === 'agent' && mockMesh.mode !== 'monitor') return { ok: false, message: 'This router is an Adopted AP; its pre-Adopt backup is kept as it is.' };
       mockMeshSnapshotSaved = true;
@@ -1387,6 +1388,13 @@ function mockSetSteering(uciTbl: Record<string, Record<string, MockSection>> | u
   if (!uciTbl) return;
   const sec = uciTbl.usteer?.['@usteer[0]'];
   if (sec) Object.assign(sec, vals);
+}
+/** What `leave {erase}` deletes from the Wi-Fi settings: every access point on the LAN. */
+function mockEraseMainWifi(uciTbl: Record<string, Record<string, MockSection>> | undefined): void {
+  const w = uciTbl?.wireless ?? {};
+  for (const [id, s] of Object.entries(w)) {
+    if (s['.type'] === 'wifi-iface' && (!s.mode || s.mode === 'ap') && String(s.network || 'lan').split(' ').includes('lan')) delete w[id];
+  }
 }
 let mockJoinSeq = 1;
 const mockJoinId = () => `demo${String(Date.now() % 1e8).padStart(8, '0')}${mockJoinSeq++}`;
@@ -1717,7 +1725,7 @@ function mockBeaconCall(ip: string, object: string, method: string, params: Reco
     case 'luci-rpc.getDHCPLeases':
       return { dhcp_leases: b.clients.map((c) => ({ hostname: c.name, ipaddr: c.ip, macaddr: c.mac, expires: 43200 })) };
     case 'flux.mesh.info':
-      return { backhaul_links: true, monitor_join: true, wnm: true, snapshot_available: b.mode === 'adopt', engine: 'usteer', usteer: true, dawn: false, usteer_active: true, dawn_active: false };
+      return { backhaul_links: true, monitor_join: true, erase_on_leave: true, wnm: true, snapshot_available: b.mode === 'adopt', engine: 'usteer', usteer: true, dawn: false, usteer_active: true, dawn_active: false };
     case 'flux.backhaul.status':
       return mockLinkStatus(b);
     case 'flux.backhaul.test':
@@ -1839,7 +1847,8 @@ function mockBeaconCall(ip: string, object: string, method: string, params: Reco
       // The real Gateway now drops a router that left on its own at the next live check.
       mockRemovedBeacons.add(b.ip);
       if (b.mode !== 'monitor') mockSetSteering(b.uci, MOCK_STEER_OFF);
-      return { ok: true };
+      if (params.erase && b.mode !== 'monitor') mockEraseMainWifi(b.uci);
+      return { ok: true, ...(params.erase ? { erased: true } : {}) };
     case 'system.reboot':
       return {};
     case 'log.read':

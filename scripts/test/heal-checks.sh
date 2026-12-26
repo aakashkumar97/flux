@@ -38,6 +38,15 @@ x 'cat /etc/flux/heal-manifest.json > /tmp/manifest.keep; rm -rf /www/flux; prin
 x 'grep -q v-old /www/flux/index.html' && ok "stash unpacked: UI available at once" || bad "stash not unpacked"
 x '[ ! -e /etc/flux/heal-stash.tar.gz ]' && ok "stash removed after use" || bad "stash left"
 
+echo "--- services of the unpacked Flux"
+docker cp "$HERE/../../openwrt/files-mesh/etc/init.d/flux-backhaul" "$C:/etc/init.d/flux-backhaul"
+x 'chmod 755 /etc/init.d/flux-backhaul; /etc/init.d/flux-backhaul disable; echo "sleep(600000);" > /usr/libexec/flux/backhaul.uc
+   touch /etc/config/wireless; cp /etc/config/wireless /tmp/wireless.keep; printf "config wifi-iface flux_bh_sta\n\toption mode sta\n" > /etc/config/wireless
+   : > /tmp/empty; tar -czf /etc/flux/heal-stash.tar.gz -C /tmp empty; sh /usr/share/flux/heal-trigger; sleep 3'
+x '[ -e /etc/rc.d/S25flux-backhaul ]' && ok "the link service is enabled" || bad "link service not enabled"
+x 'ubus call service list "{\"name\":\"flux-backhaul\"}" | grep -q "\"running\": true"' && ok "the link service runs in the same boot" || bad "link service not started"
+x '/etc/init.d/flux-backhaul stop; /etc/init.d/flux-backhaul disable; cp /tmp/wireless.keep /etc/config/wireless'
+
 echo "--- first boot, image that ships Flux"
 x '. /lib/upgrade/flux.sh; IMAGE=x flux_add_program_files /tmp/cf; echo "<p>flux v-new</p>" > /www/flux/index.html
    mkdir -p /lib/apk/packages; printf "#!/bin/sh\n[ \"\$1\" = info ] && [ \"\$2\" = -e ] && [ \"\$3\" = flux ] && exit 0\nexec /usr/bin/apk.real \"\$@\"\n" > /tmp/apkwrap
@@ -55,6 +64,9 @@ x 'apk info -e umdns >/dev/null' && ok "missing package reinstalled (unpinned: o
 case "$r" in *'"status": "partial"'*'flux-mesh=9.9.9-r1'*) ok "unavailable Flux pin reported as missing, status partial" ;; *) bad "report: $r" ;; esac
 case "$r" in *bad*) bad "invalid package name reached apk" ;; *) ok "invalid package name skipped" ;; esac
 x '[ -f /etc/flux/heal-manifest.json ]' && ok "manifest kept for a retry" || bad "manifest removed too early"
+x 'apk del umdns >/dev/null 2>&1; mkdir -p /etc/hotplug.d/iface; echo old > /etc/hotplug.d/iface/99-flux-wan; echo new > /etc/hotplug.d/iface/99-flux-wan.apk-new; echo new > /etc/init.d/flux-backhaul.apk-new; /usr/libexec/flux/heal' >/dev/null 2>&1
+x '[ "$(cat /etc/hotplug.d/iface/99-flux-wan /etc/init.d/flux-backhaul | sort -u)" = new ] && ! ls /etc/hotplug.d/iface/*.apk-new >/dev/null 2>&1' && ok "a newer package replaces the carried-over files, none runs twice" || bad ".apk-new files left"
+x 'rm -f /etc/hotplug.d/iface/99-flux-wan /etc/init.d/flux-backhaul'
 x 'printf "{\"schema\":1,\"created\":5,\"packages\":[{\"name\":\"umdns\",\"version\":\"x\"}]}" > /etc/flux/heal-manifest.json; /usr/libexec/flux/heal'
 x '[ ! -e /etc/flux/heal-manifest.json ] && grep -q "\"status\": \"ok\"" /etc/flux/heal-report.json' && ok "all present: status ok, manifest removed (no re-run)" || bad "done marker"
 

@@ -96,7 +96,7 @@
       {#if data.mounts.length}
         {#each data.mounts as m, ki (ki)}
           <div class="devrow2 u-cursor-default">
-            <span class="ic"><Icon name="i-services" size={18} /></span>
+            <span class="ic"><Icon name="i-usb" size={18} /></span>
             <span class="dn"><b class="mono">{m.mountpoint}</b><small class="mono">{m.device} · {m.fstype}</small></span>
             <span class="statechip st-ok">{tr('usbApps.mounted', 'Mounted')}</span>
             {#if !$session.readOnly && /^\/(mnt|media)\/[a-zA-Z0-9._-]+$/.test(m.mountpoint)}

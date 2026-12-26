@@ -15,7 +15,8 @@
   import type { ApState } from '../../lib/apMode';
   import { toast } from '../../lib/toast';
   import { errorText } from '../../lib/errors';
-  import { MeshActionReply, callChecked } from '../../lib/schemas';
+  import EraseSecrets from './EraseSecrets.svelte';
+  import { leaveFromHere, newPasswordProblem, sharedAdminPassword, type SharedPassword } from '../../lib/beaconErase';
   import { managedFromNode, type MeshNode, type MeshStatus } from '../../lib/beaconsView';
 
   interface Props {
@@ -54,6 +55,13 @@
   /** Not signed in to the target in this tab: it can only leave after a sign-in (HIL HW-6). */
   let removeSignedIn = $state(true);
   let removeDropOnly = $state(false);
+  let erase = $state(true);
+  let newPassword = $state('');
+  let shared = $state<SharedPassword | null>('unknown');
+  /** It can only erase while it answers. */
+  const canErase = $derived(isAgent || (removeSignedIn && removeTarget?.online !== false && !removeDropOnly));
+  const eraseChoice = $derived(canErase && erase ? { password: shared === 'own' ? '' : newPassword } : null);
+  const eraseBlocked = $derived(Boolean(eraseChoice) && (shared === null || Boolean(newPasswordProblem(shared, newPassword))));
   let removeLimitCount = $derived(limitedDeviceCount(removeLimits.controls ?? undefined));
 
   export function openRemoveModal(n: MeshNode) {
@@ -63,7 +71,19 @@
     removeDropOnly = false;
     removeSignedIn = isAgent || !n.ip || getBeaconAuthState(n.ip).authenticated;
     removeLimits = { state: 'none', controls: null };
-    if (!isAgent && n.ip) void loadRemoveLimits(n.ip);
+    erase = true;
+    newPassword = '';
+    shared = 'unknown';
+    if (!isAgent && n.ip) {
+      void loadRemoveLimits(n.ip);
+      if (removeSignedIn && n.online !== false) void checkShared(n.ip);
+    }
+  }
+
+  async function checkShared(ip: string) {
+    shared = null;
+    const s = await sharedAdminPassword(getBeaconClient(ip));
+    if (removeTarget?.ip === ip) shared = s;
   }
 
   async function loadRemoveLimits(ip: string) {
@@ -85,10 +105,10 @@
     try {
       if (isAgent) {
         const restore = meshStatus?.mode !== 'monitor' && removeRestoreSnapshot;
-        const r = await callChecked(MeshActionReply, 'flux.mesh', 'leave', { restore_snapshot: restore }, { retries: 0 });
-        if (r.ok === false || r.ok === 0) throw new Error(r.message || tr('meshMembershipBanner.theRouterRefusedToLeave', 'The router refused to leave the mesh.'));
-        if (restore && r.restored === false) toast(LEAVE_NETWORK.notRestored(`${LEAVE_NETWORK.left(false)}.`, r.note || ''), 'info', 8000);
-        else toast(restore ? `${LEAVE_NETWORK.left(true)}. ${LEAVE_NETWORK.checking()}` : LEAVE_NETWORK.left(false), 'success');
+        const r = await leaveFromHere({ restore, monitored: meshStatus?.mode === 'monitor', erase: eraseChoice });
+        const erased = r.erased ? ` ${r.erased}` : '';
+        if (restore && r.restored === false) toast(LEAVE_NETWORK.notRestored(`${LEAVE_NETWORK.left(false)}.`, r.note) + erased, 'info', 8000);
+        else toast((restore ? `${LEAVE_NETWORK.left(true)}. ${LEAVE_NETWORK.checking()}` : `${LEAVE_NETWORK.left(false)}${erased ? '.' : ''}`) + erased, 'success', erased ? 8000 : undefined);
         managedBeacon = null;
         removeTarget = null;
         await load(true);
@@ -111,6 +131,7 @@
         restoreSnapshot: removeRestoreSnapshot && !removeDropOnly,
         ...(removeTarget.online !== undefined ? { online: removeTarget.online } : {}),
         dropOnly: removeDropOnly,
+        erase: eraseChoice,
         gatewayIp: apState?.lanIp || '',
         gatewayMask: apState?.lanNetmask || DEFAULT_NETMASK,
         usedIps: meshNodes.map((x) => x.ip || '').filter(Boolean)
@@ -122,7 +143,8 @@
         removeTarget = null;
         return;
       }
-      toast(res.message, res.gatewayRemoved ? (res.remoteCleared ? 'success' : 'info') : 'error');
+      const kind = !res.gatewayRemoved ? 'error' : !res.remoteCleared ? 'info' : res.erased === undefined || res.erased ? 'success' : 'warning';
+      toast(res.message, kind, kind === 'success' && res.erased === undefined ? undefined : 10_000);
       if (managedBeacon?.ip === removeTarget.ip && res.gatewayRemoved) managedBeacon = null;
       removeTarget = null;
       await load(true);
@@ -143,6 +165,7 @@
     : tr('beaconsRemoveModal.removeBeacon2', 'Remove beacon?')}
   busy={removingBeacon}
   danger={true}
+  confirmDisabled={eraseBlocked}
   confirmLabel={removingBeacon
     ? isAgent
       ? LEAVE_NETWORK.busyLabel
@@ -160,11 +183,11 @@
       {#if isMonitoredAgent}
         {LEAVE_NETWORK.monitored(removeTarget.ip || OPENWRT_LAN_IP)}
       {:else if isAgent}
-        {LEAVE_NETWORK.adopted(removeTarget.ip || OPENWRT_LAN_IP)}
+        {(erase ? LEAVE_NETWORK.adoptedErase : LEAVE_NETWORK.adopted)(removeTarget.ip || OPENWRT_LAN_IP)}
       {:else if removeTarget.mode === 'monitor'}
         {tr('beaconsRemoveModal.clearsMeshMonitoringMembershipFor', 'Clears mesh monitoring membership for')} <b class="mono">{removeTarget.ip}</b> {tr('beaconsRemoveModal.whileKeepingItsStandaloneRouter', 'while keeping its standalone router/Wi-Fi settings untouched.')}
       {:else}
-        {tr('beaconsRemoveModal.removes', 'Removes')} <b class="mono">{removeTarget.ip}</b> {tr('beaconsRemoveModal.fromBeaconsAndTheWi', 'from Beacons and the Wi-Fi mesh while keeping its current Wi-Fi SSIDs, passwords, and Wired AP mode. If unreachable, Gateway drops its stale entry immediately.')}
+        {tr('beaconsRemoveModal.removes', 'Removes')} <b class="mono">{removeTarget.ip}</b> {tr('beaconsRemoveModal.fromBeaconsAndMesh', 'from Beacons and the Wi-Fi mesh. It stays a wired access point. If it does not answer, only its entry here is deleted.')}
       {/if}
     </p>
     {#if isAgent}
@@ -186,7 +209,7 @@
     {/if}
     {#if !removeSignedIn && removeTarget.online !== false}
       <p class="hint u-m-0-0-8">
-        {tr('beaconsRemoveModal.notSignedInLeave', 'You are not signed in to this router, so Remove first opens its sign-in. It can only leave the mesh (and restore its backup) once you are signed in.')}
+        {tr('beaconsRemoveModal.notSignedInLeave', 'You are not signed in to this router, so Remove first opens its sign-in. Only then can it leave the mesh, and erase its passwords or restore its backup.')}
       </p>
       <label class="followlbl u-flex u-items-flex-start u-gap-8 u-fs-13-5 u-mb-12">
         <input type="checkbox" bind:checked={removeDropOnly} class="u-mt-3" />
@@ -200,5 +223,25 @@
       </label>
       {#if isAgent}<p class="hint u-m-6-0-0">{LEAVE_NETWORK.restoreHint}</p>{/if}
     {/if}
+    {#if canErase}
+      <div class="rm-erase">
+        <EraseSecrets
+          bind:erase
+          bind:password={newPassword}
+          {shared}
+          monitored={isAgent ? isMonitoredAgent : removeTarget.mode === 'monitor'}
+          restore={removeRestoreSnapshot}
+          disabled={removingBeacon}
+        />
+      </div>
+    {:else if removeDropOnly || removeTarget.online === false}
+      <p class="hint u-m-6-0-0">{tr('eraseSecrets.unreachable', 'Its passwords cannot be erased from here: it keeps your Wi-Fi password, and the Gateway’s admin password if you shared it. If you no longer have this router, change both.')}</p>
+    {/if}
   {/if}
 </Modal>
+
+<style>
+  .rm-erase {
+    margin-top: 14px;
+  }
+</style>

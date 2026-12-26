@@ -265,7 +265,7 @@
     </button>
     {#if unauthenticatedIps.length > 0 && !$session.readOnly}
       <button class="btn" type="button" disabled={scanning || fixing} onclick={() => openSignInAllModal(false)}>
-        <Icon name="i-lock" size={14} /> {tr('configHealth.signInAll', 'Sign In All ({count})', { count: unauthenticatedIps.length })}
+        <Icon name="i-key" size={14} /> {tr('configHealth.signInAll', 'Sign In All ({count})', { count: unauthenticatedIps.length })}
       </button>
     {/if}
     {#if (fixableCount > 0 || unauthenticatedIps.length > 0) && !$session.readOnly}

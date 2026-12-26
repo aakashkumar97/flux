@@ -3,44 +3,15 @@
 // J0 wrong key refused, nothing changes | J1 code + one-time key -> Adopt | J2 -> Monitor | J3 code that
 // carries the Gateway password ("Automatically") -> Adopt.
 // After J1 run S3-AP (leave, byte-exact restore); after J2 run M3 (Gateway Remove).
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { GW, AP, sh, trySh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs, NTP_BEFORE, ntpOf } from './lib/router';
+import { GW, AP, sh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs, NTP_BEFORE, ntpOf } from './lib/router';
 import { signIn, openRoute, clickIfShown, pickTab } from './lib/ui';
 import { PRE_ADOPT, packages, expectLeftAndRestored } from './lib/leave';
 import { uciFlat, diffFlat, printDiff } from './lib/diff';
+import { LAB_PW, clearPasswords, gatewayCodes, gatewayCodesWithPassword, joinOnAp, loginOk, setGatewayPassword } from './lib/join';
 
 test.describe.configure({ mode: 'serial' });
-
-interface Codes { code: string; key: string }
-const KEY_RE = /^[A-Z2-9]{4}(-[A-Z2-9]{4}){4}$/;
-
-/** The Gateway's Beacons > Add another router, "Without the password": the Join code and its one-time key. */
-async function gatewayCodes(page: Page): Promise<Codes> {
-  await signIn(page, GW);
-  await openRoute(page, 'beacons');
-  const main = page.locator('.main');
-  await main.getByRole('button', { name: 'Add', exact: true }).first().click();
-  await main.getByRole('radio', { name: /^Without the password/ }).check();
-  const codeBox = main.getByRole('textbox', { name: /^Join code/ });
-  await expect(codeBox, 'join code shown').toHaveValue(/^FM5\./, { timeout: 30_000 });
-  const code = await codeBox.inputValue();
-  const key = await main.locator('#beacon-join-key').inputValue();
-  expect(key, 'one-time key shown').toMatch(KEY_RE);
-  return { code, key };
-}
-
-/** R2 Beacons > Join an existing mesh: paste code + secret, press Join. Returns R2's page. */
-async function joinOnAp(page: Page, code: string, secret: string): Promise<Page> {
-  const ap = await page.context().newPage();
-  await signIn(ap, AP);
-  await openRoute(ap, 'beacons');
-  const main = ap.locator('.main');
-  await main.getByRole('textbox', { name: /^Join code/ }).fill(code);
-  await main.getByRole('textbox', { name: /^One-time key/ }).fill(secret);
-  await main.getByRole('button', { name: 'Join', exact: true }).click();
-  return ap;
-}
 
 test('@mutate @j J0 Join code with a wrong secret: refused with a reason, R2 unchanged', async ({ page }) => {
   test.setTimeout(240_000);
@@ -127,12 +98,6 @@ test('@mutate @j J2 Join code + one-time key -> Monitor: R2 joins as Monitored A
 
 // ---- J3: "Automatically" (code with the password). Needs a Gateway admin password; the lab routers have none, so
 // the row sets a temporary one (user-approved 2026-12-22) and ALWAYS removes it again on both routers.
-const LAB_PW = 'HilLab-7q2Wm9xZ!';
-const loginOk = (ip: string, pw: string) =>
-  trySh(ip, `ubus call session login '${JSON.stringify({ username: 'root', password: pw })}' >/dev/null && echo ok`) === 'ok';
-function clearPasswords() {
-  for (const ip of [GW, AP]) trySh(ip, 'passwd -d root >/dev/null 2>&1; true');
-}
 test.afterAll(() => {
   clearPasswords();
   for (const ip of [GW, AP]) expect(loginOk(ip, ''), `${ip}: blank root login works again`).toBe(true);
@@ -144,29 +109,10 @@ test('@mutate @j J3 Join code with password ("Automatically") -> Adopt: the AP t
   const want = packages(readFileSync(PRE_ADOPT, 'utf8'));
   try {
     // 1. Gateway admin password, set in Flux (Administration > Router password).
-    await signIn(page, GW);
-    await openRoute(page, 'admin');
-    const main = page.locator('.main');
-    await main.getByRole('textbox', { name: 'New password' }).fill(LAB_PW);
-    await main.getByRole('textbox', { name: 'Confirm', exact: true }).fill(LAB_PW);
-    await main.getByRole('button', { name: 'Change password' }).click();
-    await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Change|Continue|Confirm/ }).last(), 5000);
-    expect(await waitFor(() => loginOk(GW, LAB_PW), 30_000), 'R1 root password set').toBe(true);
-    expect(loginOk(GW, ''), 'blank login refused on R1').toBe(false);
+    await setGatewayPassword(page, LAB_PW);
 
     // 2. Gateway: Add another router > Automatically > the admin password -> code + one-time key.
-    await signIn(page, GW, '', LAB_PW);
-    await openRoute(page, 'beacons');
-    await main.getByRole('button', { name: 'Add', exact: true }).first().click();
-    await main.getByRole('radio', { name: /^Automatically/ }).check();
-    await main.getByRole('textbox', { name: 'Admin password' }).fill(LAB_PW);
-    await main.getByRole('button', { name: 'Use password' }).click();
-    const codeBox = main.getByRole('textbox', { name: /^Join code/ });
-    await expect(codeBox).toHaveValue(/^FM5P\./, { timeout: 30_000 });
-    const code = await codeBox.inputValue();
-    const key = await main.locator('#beacon-join-key').inputValue();
-    expect(key, 'one-time key shown').toMatch(KEY_RE);
-    expect(code, 'the code never carries the password in clear').not.toContain(LAB_PW);
+    const { code, key } = await gatewayCodesWithPassword(page, LAB_PW);
 
     // 3. R2 joins with code + key and adopts; the Gateway password is pre-filled for the sync.
     const ap = await joinOnAp(page, code, key);
