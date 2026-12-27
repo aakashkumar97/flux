@@ -64,12 +64,12 @@ Open **`https://<router-ip>/flux/`** and sign in with your router `root` passwor
 
 ## What Flux Includes
 
-- **Overview & Devices:** Network Map, physical link speeds (`100M`, `1GbE`, `2.5GbE`, `10GbE`), expandable Beacons topology hub, per-AP multi-select device filters, unified connected-clients drawer, static DHCP leases, per-device blocking, Wake-on-LAN, and `⌘K` command palette.
+- **Overview & Devices:** Network Map, physical link speeds (`100M`, `1GbE`, `2.5GbE`, `10GbE`), expandable Beacons topology hub, per-AP multi-select device filters, unified connected-clients drawer, static DHCP leases, per-device blocking, Wake-on-LAN, and `⌘K` search across pages, tabs and cards.
 - **Wi-Fi, Beacons & Mesh:** Multi-band / All-Bands SSID management (`802.11r` fast roaming on by default, WPA2/WPA3/OWE/6 GHz), guest & IoT network wizards, channel congestion scanner with automatic channel choice (suggest only, or switch at night), AP/Repeater mode switcher, Wi-Fi QR codes, multi-router **Beacons** powered by `flux-mesh` (`usteer` + `umdns`), and **Wireless Backhaul**: Adopted APs that work without a network cable and pick the best 5 GHz router on the way to the Gateway by themselves (2.4 GHz only as a last resort). Set up over the cable, from the Gateway.
 - **Network, VLANs & WAN:** WAN (`DHCP`/`PPPoE`/`Static`/VLAN), Dual-WAN (`mwan3`), DDNS, IPv6, LAN/DHCP/DNS (`dnsmasq` + static hosts/CNAMEs), interface controls, DSA `bridge-vlan`, and isolated VLAN + Wi-Fi **Network Segments**.
-- **Security & Traffic:** Live throughput chart, `vnstat2` + `nlbwmon` history, CAKE SQM QoS, `fw4` zones/rules & hardware offloading, port forwarding, DMZ, UPnP, Adblock/BanIP, and weekly Parental Controls with per-AP attribution.
+- **Security & Traffic:** Live throughput chart, `vnstat2` + `nlbwmon` history, CAKE SQM QoS, **Packet Steering** across CPU cores, `fw4` zones/rules & hardware offloading, port forwarding, DMZ, UPnP, Adblock/BanIP, and weekly Parental Controls with per-AP attribution, by device or by **person**.
 - **VPN:** WireGuard server (browser keygen, QR + `.conf`), WireGuard/OpenVPN clients, policy routing (`pbr`), and Tailscale.
-- **System, Health & Fleet Updates:** Proactive **Config Health** audits & Bell notifications, **LED Configuration** (Night Mode, triggers, `netdev` interval/modes + LuCI Device picker), USB SMB/DLNA, Startup Services & Cron, Network Doctor, Ping/Traceroute/DNS, Firmware sysupgrade & backups, fleet-wide **Software** manager (`apk` updates across Gateway + Beacons), System/Kernel logs, and read-only (`flux-readonly`) support.
+- **System, Health & Fleet Updates:** Proactive **Config Health** audits & Bell notifications, **LED Configuration** (Night Mode, triggers, `netdev` interval/modes + LuCI Device picker), an **internet status light** (green, yellow, red) on a router LED, phone **Alerts** (ntfy, Telegram), settings **Snapshots** with copies on USB and other routers, USB SMB/DLNA, Startup Services & Cron, Network Doctor, Ping/Traceroute/DNS, Firmware sysupgrade & backups, fleet-wide **Software** manager (`apk` updates across Gateway + Beacons), System/Kernel logs, and read-only (`flux-readonly`) support.
 - **Safety & Footprint:** Timed anti-lockout auto-rollback (`uci apply` + `uci confirm`), management-subnet/radio warnings, pending LuCI change detection, `Where to verify in LuCI` breadcrumbs on every screen, and a lightweight code-split static bundle built for low-storage routers.
 
 ---
@@ -108,7 +108,7 @@ Add extra OpenWrt routers to your home network from the **Beacons** screen and m
     <td width="50%"><img src="site/screenshots/dark/iot-wifi.png" alt="IoT Wi-Fi"><br><b>IoT Wi-Fi.</b> Dedicated 2.4 GHz smart-home network (5 GHz optional off) with one-way LAN access.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="site/screenshots/dark/channel-scanner.png" alt="Channel Scanner"><br><b>Channel Scanner.</b> Nearby congestion chart and 1-click clearest channel selection.</td>
+    <td width="50%"><img src="site/screenshots/dark/channel-scanner.png" alt="Channel Scanner"><br><b>Channel Scanner.</b> Automatic channel choice (suggest or switch), nearby congestion chart and 1-click clearest channel.</td>
     <td width="50%"><img src="site/screenshots/dark/operation-mode.png" alt="Operation Mode"><br><b>Operation Mode.</b> Guided switching between Gateway, Wired AP, and Wireless AP / Bridge.</td>
   </tr>
   <tr>
@@ -118,7 +118,7 @@ Add extra OpenWrt routers to your home network from the **Beacons** screen and m
 </table>
 
 <details>
-<summary><b>More screenshots in tab order (Mesh, WAN, LAN, Segments, Speed, QoS, Parental, VPN, Doctor, Software, LEDs, Setup, Beacons &amp; Change History)</b></summary>
+<summary><b>More screenshots in tab order (Mesh, WAN, LAN, Segments, Speed, QoS, Parental, VPN, Doctor, Software, LEDs, Setup, Beacons, Change History, Wireless Backhaul, Usage, Alerts, Snapshots &amp; more)</b></summary>
 
 <table>
   <tr>
@@ -143,7 +143,7 @@ Add extra OpenWrt routers to your home network from the **Beacons** screen and m
   </tr>
   <tr>
     <td width="50%"><img src="site/screenshots/dark/software.png" alt="Software"><br><b>Software.</b> Flux self-updates, 1-click Feature Apps, and OpenWrt <code>apk</code> package management.</td>
-    <td width="50%"><img src="site/screenshots/dark/leds.png" alt="LED Configuration"><br><b>LED Configuration.</b> Turn all LEDs on/off, netdev triggers, and LuCI-style device picker.</td>
+    <td width="50%"><img src="site/screenshots/dark/leds.png" alt="LED Configuration"><br><b>LED Configuration.</b> Internet status light, all LEDs on/off, netdev triggers, and LuCI-style device picker.</td>
   </tr>
   <tr>
     <td width="50%"><img src="site/screenshots/dark/wizard.png" alt="Guided Setup Wizard"><br><b>Guided Setup Wizard.</b> 4-step router onboarding for hostname, timezone, WAN, and Wi-Fi.</td>
@@ -151,7 +151,27 @@ Add extra OpenWrt routers to your home network from the **Beacons** screen and m
   </tr>
   <tr>
     <td width="50%"><img src="site/screenshots/dark/change-history.png" alt="Change History"><br><b>Change History.</b> Every confirmed change made in Flux plus edits spotted from LuCI or SSH, with diffs and one-click Undo under rollback safety.</td>
-    <td width="50%"></td>
+    <td width="50%"><img src="site/screenshots/dark/wireless-backhaul.png" alt="Wireless Backhaul"><br><b>Wireless Backhaul.</b> Run Adopted APs without a network cable; band, signal and speed of each link.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/screenshots/dark/join-code.png" alt="Join code for a new router"><br><b>Add a Router.</b> Encrypted join code and a separate one-time key, valid for 10 minutes.</td>
+    <td width="50%"><img src="site/screenshots/dark/access-point-sign-in.png" alt="Sign in to access points"><br><b>Access Point Sign-In.</b> One window signs in to several access points; the password goes only to the routers you tick.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/screenshots/dark/search.png" alt="Search"><br><b>Search.</b> <code>⌘K</code> finds pages, tabs and single cards.</td>
+    <td width="50%"><img src="site/screenshots/dark/people.png" alt="Parental Controls by person"><br><b>People.</b> Group a person's devices to pause them all at once or set one bedtime.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/screenshots/dark/usage-history.png" alt="Usage History"><br><b>Usage History.</b> Daily, weekly, monthly and yearly internet use, kept across reboots if you want.</td>
+    <td width="50%"><img src="site/screenshots/dark/packet-steering.png" alt="Packet Steering"><br><b>Packet Steering.</b> How the router shares network work between its CPU cores.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/screenshots/dark/config-health.png" alt="Config Health"><br><b>Config Health.</b> Security and settings checks for the Gateway and every access point, with one-click fixes.</td>
+    <td width="50%"><img src="site/screenshots/dark/snapshots.png" alt="Snapshots"><br><b>Snapshots.</b> Save and restore settings, with copies on a USB drive and on other routers.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="site/screenshots/dark/alerts.png" alt="Alerts"><br><b>Alerts.</b> ntfy or Telegram messages when the internet drops, a device joins or an access point goes offline.</td>
+    <td width="50%"><img src="site/screenshots/dark/package-updates.png" alt="Package updates"><br><b>Package Updates.</b> Newer add-on packages for every managed router, updated one by one or together.</td>
   </tr>
 </table>
 
