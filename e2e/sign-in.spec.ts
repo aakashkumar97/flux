@@ -151,3 +151,23 @@ test('Beacons: an access point that did not prove itself is marked, not ticked, 
   await expect(chip).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Software: a router that is not signed in has its own Sign in button, also when an update is waiting', async ({
+  page
+}) => {
+  const errors = watchErrors(page);
+  await signIn(page, '#software');
+  const row = main(page).locator('tr, .mcard').filter({ hasText: '192.168.1.2' }).filter({ visible: true });
+  const signInHere = row.getByRole('button', { name: 'Sign in to office-beacon' });
+  await expect(signInHere).toBeVisible();
+  await expect(row.getByText('0.1.4-r1')).toBeVisible();
+  await signInHere.click();
+  await expect(dialog(page).getByRole('heading')).toHaveText('Sign in to office-beacon');
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Signed in to office-beacon.');
+  await expect(signInHere).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
+  await expect(dialog(page), 'it only signs in, no update is started').toHaveCount(0);
+  expect(await squeezed(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});

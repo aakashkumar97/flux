@@ -3068,6 +3068,7 @@
   "update.didNotUpdate": "{name} did not update{v}",
   "update.gatewayUpdateFailed": "Gateway update failed",
   "update.noPackageManager": "No package manager",
+  "update.routerNotAsked": "Could not ask this router; this is the last known state.",
   "update.signedOutMeanwhile": "The router signed Flux out while {name} was updating, so the result is not known yet. Sign in again, then check for updates.",
   "update.theFluxPackageFeedIs": "The Flux package feed is not configured on this router yet.",
   "update.updateFailed": "Update failed",

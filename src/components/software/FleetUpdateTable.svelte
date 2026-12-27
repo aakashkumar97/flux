@@ -3,8 +3,9 @@
   // Fleet Flux updates: one row per router (table on desktop, cards on mobile), selection and batch buttons.
   import { nodeBadge, nodeKindOf } from '../../lib/fleet';
   import { session } from '../../lib/stores';
-  import { formatCheckedAgo, roleLabel } from '../../lib/softwareView';
+  import { formatCheckedAgo, needsSignIn, roleLabel } from '../../lib/softwareView';
   import type { FleetRouterUpdateStatus } from '../../lib/update';
+  import ApSignInButton from '../ApSignInButton.svelte';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -21,7 +22,7 @@
     onToggle: (ip: string) => void;
     onToggleAll: () => void;
     onUpdate: (targets: FleetRouterUpdateStatus[]) => void;
-    onSignIn: (r: FleetRouterUpdateStatus) => void;
+    onSignedIn: () => unknown;
     onUpdateGatewayAnyway: () => void;
   }
   let {
@@ -38,12 +39,13 @@
     onToggle,
     onToggleAll,
     onUpdate,
-    onSignIn,
+    onSignedIn,
     onUpdateGatewayAnyway
   }: Props = $props();
 
   const allPendingSelected = $derived(pendingRouters.length > 0 && selectedPending.length === pendingRouters.length);
   const somePendingSelected = $derived(selectedPending.length > 0 && selectedPending.length < pendingRouters.length);
+  const canSignIn = (r: FleetRouterUpdateStatus) => needsSignIn(r) && !r.feedMissing && !$session.readOnly;
   const rowTitle = (r: FleetRouterUpdateStatus) =>
     !r.hasUpdate
       ? 'Already on latest package feed version'
@@ -104,9 +106,10 @@
               <span class="statechip st-paused">{tr('fleetUpdateTable.feedNotConfigured', 'Feed not configured')}</span>
             {:else if r.hasUpdate}
               <span class="mono">{r.installedVersion || '—'} → <b>{r.availableVersion}</b></span>
-              {#if r.mdnsHint && !r.authenticated && r.role !== 'gateway'}
+              {#if needsSignIn(r) && $session.readOnly}
                 <span class="statechip st-off u-ml-6">{tr('fleetUpdateTable.signInRequired', 'Sign in needed')}</span>
               {/if}
+              {#if r.problem}<div class="hint u-c-warn-text">{r.problem}</div>{/if}
             {:else if r.problem}
               <span class="hint u-c-warn-text">{r.problem}</span>
             {:else}
@@ -115,7 +118,9 @@
             {/if}
           </td>
           <td class="u-text-right u-ws-nowrap">
-            {#if r.hasUpdate && !$session.readOnly}
+            {#if canSignIn(r)}
+              <ApSignInButton ips={[r.ip]} name={r.name} {onSignedIn} />
+            {:else if r.hasUpdate && !$session.readOnly}
               <button
                 class="btn sm {r.role === 'gateway' ? 'good' : 'primary'}"
                 type="button"
@@ -123,8 +128,6 @@
               >
                 {tr('common.update', 'Update')}
               </button>
-            {:else if !r.authenticated && r.role !== 'gateway' && !r.feedMissing && !$session.readOnly}
-              <button class="btn sm" type="button" onclick={() => onSignIn(r)}>{tr('common.signIn', 'Sign in')}</button>
             {/if}
           </td>
         </tr>
@@ -153,6 +156,10 @@
           <span class="statechip st-paused">{tr('fleetUpdateTable.feedNotConfigured', 'Feed not configured')}</span>
         {:else if r.hasUpdate}
           <span class="mono">{r.installedVersion || '—'} → <b>{r.availableVersion}</b></span>
+          {#if needsSignIn(r) && $session.readOnly}
+            <span class="statechip st-off">{tr('fleetUpdateTable.signInRequired', 'Sign in needed')}</span>
+          {/if}
+          {#if r.problem}<div class="u-c-warn-text">{r.problem}</div>{/if}
         {:else if r.problem}
           <span class="u-c-warn-text">{r.problem}</span>
         {:else}
@@ -161,7 +168,9 @@
       </div>
       {#if (r.hasUpdate || (!r.authenticated && r.role !== 'gateway')) && !$session.readOnly}
         <div class="mcard-actions">
-          {#if r.hasUpdate}
+          {#if canSignIn(r)}
+            <ApSignInButton ips={[r.ip]} name={r.name} {onSignedIn} />
+          {:else if r.hasUpdate}
             <button
               class="btn sm {r.role === 'gateway' ? 'good' : 'primary'}"
               type="button"
@@ -169,8 +178,6 @@
             >
               {tr('common.update', 'Update')}
             </button>
-          {:else if !r.authenticated && r.role !== 'gateway' && !r.feedMissing}
-            <button class="btn sm" type="button" onclick={() => onSignIn(r)}>{tr('common.signIn', 'Sign in')}</button>
           {/if}
         </div>
       {/if}
