@@ -272,7 +272,9 @@ export const MeshNode = v.looseObject({
   flux_version: str,
   backhaul: str,
   signal: v.fallback(v.optional(v.union([v.string(), v.number()])), undefined),
-  profile_rev: str
+  profile_rev: str,
+  /** Proof of membership: yes, no or old; missing from a Gateway whose flux-mesh cannot pair. */
+  paired: v.fallback(v.optional(v.string()), undefined)
 });
 export type MeshNode = v.InferOutput<typeof MeshNode>;
 export const MeshNodes = reply({ nodes: list(MeshNode) });

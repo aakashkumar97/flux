@@ -7,7 +7,7 @@ import { GW, AP, sh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs
 import { probeWifi, cleanupProbe } from './lib/wifiClient';
 import { sweepRoutes } from './lib/sweep';
 import { GATEWAY_ONLY_PAGES } from '../../src/lib/nav';
-import { signIn, openRoute, clickIfShown, keepChanges, pickTab, toasts } from './lib/ui';
+import { signIn, openRoute, clickIfShown, keepChanges, pickTab, toasts, useGatewayPassword } from './lib/ui';
 import { uciFlat, diffFlat, printDiff } from './lib/diff';
 
 test.describe.configure({ mode: 'serial' });
@@ -88,8 +88,7 @@ test('@m2 M2-GW Gateway signs in to the Monitored AP from Beacons > Manage and s
   const row = page.locator('.main').locator(':is(tr, .mcard):visible').filter({ hasText: AP }).first();
   await expect(row).toContainText('Monitored AP', { timeout: 30_000 });
   await row.getByRole('button', { name: 'Manage' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await page.waitForTimeout(8000);
   writeFileSync('tests/hil/.results/aria/m2-manage.yaml', await page.locator('.main').ariaSnapshot());
   await page.screenshot({ path: 'tests/hil/.results/aria/m2-manage.png', fullPage: true });
@@ -113,8 +112,7 @@ test('@mutate @m2 M2-W A write from the Gateway (Manage > Wi-Fi) lands on the Mo
   await signIn(page, GW);
   await openRoute(page, 'beacons');
   await page.locator('.main tr').filter({ hasText: AP }).getByRole('button', { name: 'Manage' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   const main = page.locator('.main');
   await pickTab(main, 'Wi-Fi').click();
   await pickTab(main, '2.4 GHz').click();
@@ -178,8 +176,7 @@ test('@mutate @m2 M2-IP Router address changed from the Gateway (Manage > LAN & 
     await signIn(page, GW);
     await openRoute(page, 'beacons');
     await main.locator('tr').filter({ hasText: AP }).getByRole('button', { name: 'Manage' }).click();
-    await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-    await clickIfShown(main.getByRole('button', { name: 'Connect', exact: true }), 5000);
+    expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
     await pickTab(main, 'LAN & WAN').click();
 
     for (const [bad, why] of [[GW, /address of the Gateway/], ['10.77.0.2', /network of the Gateway/]] as const) {
@@ -248,12 +245,10 @@ test('@mutate @m3 M3 Stop monitoring (Gateway Remove): R2 standalone, its own co
   const dlg = page.getByRole('dialog', { name: /Remove/ });
   await expect(dlg.getByRole('checkbox', { name: /pre-Adopt backup/ }), 'no backup restore for a Monitored AP').toHaveCount(0);
   await dlg.getByRole('button', { name: 'Remove Beacon' }).click();
-  // Not signed in in this tab: sign in first (HW-6), then Remove from Manage.
+  // Not signed in in this tab: sign in first (HW-6), then the Remove dialog is back.
   await expect(page.locator('.toast').filter({ hasText: 'Nothing was changed' })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
-  await page.locator('.main').getByRole('button', { name: 'Remove', exact: true }).first().click({ timeout: 30_000 });
-  await page.getByRole('dialog', { name: /Remove/ }).getByRole('button', { name: 'Remove Beacon' }).click();
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
+  await page.getByRole('dialog', { name: /Remove/ }).getByRole('button', { name: 'Remove Beacon' }).click({ timeout: 30_000 });
   await expect(page.locator('.toast').filter({ hasText: /Removed .* from network/ })).toBeVisible({ timeout: 120_000 });
   expect(await waitFor(() => uciGet(AP, 'flux.mesh.role') === 'standalone', 60_000, 3000)).toBe(true);
   await page.waitForTimeout(10_000);

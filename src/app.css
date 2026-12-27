@@ -262,6 +262,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .cmd-item .cat{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;flex:0 0 auto}
 .cmd-item:not(.active):hover{background:var(--hover-bg);color:var(--hover-ink)}
 .cmd-item.active{background:var(--accent-soft)}
+.cmd-item .csub{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px;overflow-wrap:anywhere}
+/* The place a search result leads to, marked for a moment. */
+.search-hit{outline:2px solid var(--accent) !important;outline-offset:3px;border-radius:10px;scroll-margin:90px}
 .cmd-empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
 .cmd-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 20px;padding:14px 17px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--muted)}
 .cmd-foot b{font-family:var(--font-body);background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;font-weight:600}
@@ -550,7 +553,7 @@ input:disabled,select:disabled,textarea:disabled{background-color:var(--panel-2)
 @media(max-width:900px){.pc-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* ---- Toasts, banners, unsaved bar, backdrop, home cards, drawer ---- */
-.toasts{position:fixed;top:72px;right:22px;display:flex;flex-direction:column;gap:12px;z-index:140;max-width:calc(100vw - 32px)}
+.toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:12px;z-index:140;max-width:calc(100vw - 32px)}
 .toast{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--good);border-radius:14px;padding:15px 18px;font-size:15.5px;line-height:1.45;font-weight:500;box-shadow:var(--shadow);min-width:300px;max-width:460px;width:min(460px,calc(100vw - 32px));animation:slidein .22s ease}
 .toast svg{color:var(--good-text);flex:0 0 auto}
 .toast-error{border-left-color:var(--crit)}
@@ -562,7 +565,9 @@ input:disabled,select:disabled,textarea:disabled{background-color:var(--panel-2)
 .toast-msg{flex:1;min-width:0;overflow-wrap:anywhere}
 .toast-x{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:grid;place-items:center;border-radius:6px;flex:0 0 auto}
 .toast-x:hover{color:var(--hover-ink);background:var(--hover-bg)}
-@media (max-width:600px){.toasts{top:68px;right:12px;left:12px;max-width:none}.toast{min-width:0;width:100%;max-width:none}}
+/* Above the bars that hold buttons at the bottom of the window. */
+body:has(.unsaved-bar) .toasts{bottom:134px}
+@media (max-width:600px){.toasts{bottom:12px;right:12px;left:12px;max-width:none}body:has(.unsaved-bar) .toasts{bottom:170px}.toast{min-width:0;width:100%;max-width:none}}
 @keyframes slidein{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
 
 .top-banner{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:11px 15px;border-radius:12px;font-size:14px;margin-bottom:16px;border:1px solid var(--line)}

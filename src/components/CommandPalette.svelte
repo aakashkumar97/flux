@@ -2,11 +2,13 @@
   import { tr } from '../lib/i18n';
   import { dialogFocus } from '../lib/a11y';
   import { confirmState } from '../lib/confirm';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { paletteOpen, go, toggleTheme } from '../lib/stores';
-  import { QUICK_PAGES, pageMeta, navToneFor, buildPageSearchText, matchesQuery, type NavTone } from '../lib/nav';
+  import { QUICK_PAGES, pageMeta, navToneFor, pageVisual, buildPageSearchText, matchesQuery, type NavTone } from '../lib/nav';
   import { plugins } from '../lib/plugins';
+  import { openResult } from '../lib/reveal';
+  import { buildEntries, searchEntries, type SearchEntry, type SearchIndex } from '../lib/search';
 
   interface Cmd { label: string; sub?: string | undefined; searchText: string; icon: string; tone: NavTone; cat: string; run: () => void; }
 
@@ -55,7 +57,26 @@
   let active = $state(0);
   let input = $state<HTMLInputElement>();
 
-  let filtered = $derived(all.filter((c) => matchesQuery(c.searchText, q)));
+  // Every card and sub tab: loaded when the search is first opened.
+  let entries = $state.raw<SearchEntry[]>([]);
+  function loadIndex() {
+    if (entries.length) return;
+    import('../lib/searchIndex.json')
+      .then((m) => (entries = buildEntries(m.default as unknown as SearchIndex)))
+      .catch((e) => console.warn('[flux] search index did not load:', e)); // pages are still found; tried again next time
+  }
+  let filtered = $derived([
+    ...all.filter((c) => matchesQuery(c.searchText, q)),
+    ...searchEntries(entries, q).map((e): Cmd => ({
+      label: e.label,
+      sub: e.path,
+      searchText: '',
+      icon: pageVisual(e.page).icon,
+      tone: navToneFor(e.page),
+      cat: e.kind === 't' ? tr('commandPalette.tab', 'Tab') : tr('commandPalette.card', 'Card'),
+      run: () => void openResult(e)
+    }))
+  ]);
   $effect.pre(() => {
     if (active >= filtered.length) active = 0;
   });
@@ -93,6 +114,7 @@
     if ($paletteOpen) {
       q = '';
       active = 0;
+      untrack(loadIndex);
       setTimeout(() => input?.focus(), 20);
     }
   });
@@ -107,7 +129,7 @@
     <div class="cmdbox" role="dialog" aria-modal="true" aria-label={tr('commandPalette.searchFlux', 'Search Flux')} use:dialogFocus>
       <div class="cmd-in">
         <Icon name="i-search" />
-        <input type="text" bind:this={input} bind:value={q} placeholder={tr('commandPalette.searchSettingsToolsAndActions', 'Search settings, tools and actions…')} spellcheck="false" autocomplete="off" />
+        <input type="text" bind:this={input} bind:value={q} placeholder={tr('commandPalette.searchSettingsToolsAndActions', 'Search pages, tabs and cards…')} spellcheck="false" autocomplete="off" />
       </div>
       <div class="cmd-results">
         {#if filtered.length}
@@ -127,7 +149,3 @@
     </div>
   </div>
 {/if}
-
-<style>
-  .csub { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 1px; }
-</style>

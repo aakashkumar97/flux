@@ -1,5 +1,7 @@
 // Beacons screen: reply shapes and pure helpers shared by screens/Beacons.svelte and components/beacons/*.
 import { AP_SUGGESTED_IP, OPENWRT_LAN_IP } from './defaults';
+import { tr } from './i18n';
+import { unpairedHint } from './pairingText';
 import type { ManagedBeacon } from './meshSync';
 import type { ApState } from './apMode';
 
@@ -49,6 +51,7 @@ export interface MeshInfo {
 export interface MeshNode {
   name?: string;
   ip?: string;
+  mac?: string;
   role?: string;
   mode?: string;
   backhaul?: string;
@@ -57,6 +60,8 @@ export interface MeshNode {
   clientCount?: number;
   online?: boolean;
   self?: boolean;
+  /** Proof of membership (lib/meshPairing.ts): yes, no or old. */
+  paired?: string;
 }
 
 /** flux.mesh preview_join reply. */
@@ -153,9 +158,12 @@ export function nodeStatuses(n: MeshNode, ctx: NodeStatusCtx): NodeStatus[] {
   if (n.online === false) out.push({ label: 'Offline', cls: 'st-paused', title: 'Not answering on the network.' });
   else out.push({ label: 'Online', cls: 'st-ok', title: 'Answering on the network.' });
   if (ctx.isAgent || n.role === 'controller' || !n.ip) return out;
+  const unpaired = n.paired === 'no' || n.paired === 'old';
+  if (unpaired && n.online !== false)
+    out.push({ label: tr('pairing.chip', 'Not paired'), cls: 'st-paused', title: unpairedHint(n.paired) });
   if (ctx.syncing === n.ip)
     out.push({ label: 'Syncing…', cls: 'st-sched', title: 'Sending the Gateway Wi-Fi to this router.' });
-  else if (n.mode !== 'monitor') {
+  else if (n.mode !== 'monitor' && !unpaired) {
     out.push(
       outOfSync(n, ctx.gwRev, ctx.outIps)
         ? { label: 'Out of sync', cls: 'st-paused', title: 'Its Wi-Fi differs from the Gateway. Use Sync now.' }
@@ -166,7 +174,7 @@ export function nodeStatuses(n: MeshNode, ctx: NodeStatusCtx): NodeStatus[] {
     out.push({
       label: 'Not signed in',
       cls: 'st-sched',
-      title: 'Open Manage to sign in; needed to sync and to show its devices.'
+      title: 'Sign in to sync it and to show its devices.'
     });
   }
   const upd = ctx.updates.get(n.ip);
@@ -184,7 +192,7 @@ export function nodesSignature(nodes: MeshNode[]): string {
   return nodes
     .map(
       (n) =>
-        `${n.ip || ''}|${n.name || ''}|${n.role || ''}|${n.mode || ''}|${n.backhaul || ''}|${n.signal ?? ''}|${n.online !== false}|${n.profile_rev || ''}`
+        `${n.ip || ''}|${n.name || ''}|${n.role || ''}|${n.mode || ''}|${n.backhaul || ''}|${n.signal ?? ''}|${n.online !== false}|${n.profile_rev || ''}|${n.paired || ''}`
     )
     .sort()
     .join(';');

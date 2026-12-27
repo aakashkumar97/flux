@@ -18,6 +18,7 @@ import { defaultUbusClient, getVolatileAuthCreds, type UbusClient } from './ubus
 import { execFile } from './exec';
 import { BoardInfo, MeshNodes, callChecked, getUciSection, readFileText, type MeshNode, type UciSection } from './schemas';
 import { autoAuthenticateBeacons, getBeaconAuthState, getBeaconClient } from './beaconSession';
+import { notePairing } from './meshPairing';
 import { reloginRequired, rebootingState, session } from './stores';
 import { errorText, errorCode } from './errors';
 
@@ -519,6 +520,7 @@ async function syncFleetCheckSnapshots(opts: { forceRefresh?: boolean } = {}): P
     if (boardRes?.hostname) gwHostname = boardRes.hostname;
     if (lanRes.ipaddr) gwIp = String(lanRes.ipaddr).split('/')[0]!; // split() always yields at least one element
     rawNodes = nodesRes.nodes;
+    notePairing(rawNodes);
   } catch { /* non-mesh standalone or unreachable */ }
 
   const remoteNodes = rawNodes.filter((n) => n && !n.self && n.role !== 'controller' && n.ip);

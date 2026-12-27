@@ -22,7 +22,7 @@ test('identity is public, read-only and carries no secrets; only it is granted t
   // Code only: the block's own comment says what it never returns.
   const id = block('identity', 'check_gateway').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
   assert.ok(id.length > 200);
-  for (const forbidden of ['_join_code', '_new_join_key', 'pin', 'join_code', 'key', 'password', 'uci -q set', 'commit', '_sync_umdns', '_ensure_umdns']) {
+  for (const forbidden of ['_join_code', '_new_join_key', 'pin', 'join_code', 'mesh-key', '_pair new', '_pair check', 'password', 'uci -q set', 'commit', '_sync_umdns', '_ensure_umdns']) {
     assert.ok(!id.includes(forbidden), `identity must not touch ${forbidden}`);
   }
   assert.match(id, /json_add_string join_id/);
@@ -31,7 +31,7 @@ test('identity is public, read-only and carries no secrets; only it is granted t
   assert.deepEqual(acl.unauthenticated.read.ubus, { 'flux.mesh': ['identity'] });
   assert.equal(acl.unauthenticated.write, undefined);
   assert.match(read('openwrt/Makefile'), /flux-mesh-public\.json \$\(1\)\/usr\/share\/rpcd\/acl\.d\/flux-mesh-public\.json/);
-  assert.match(mesh, /"identity": \{ "ip": "", "join_id": "", "joined": 0 \}/, 'listed in the rpcd method signature');
+  assert.match(mesh, /"identity": \{ "ip": "", "join_id": "", "joined": 0, "nonce": "", "at": "", "kid": "" \}/, 'listed in the rpcd method signature');
 });
 
 test('Gateway nodes: live identities override the umdns cache; tombstones use the join id', () => {

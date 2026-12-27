@@ -42,7 +42,7 @@ export const nav: NavGroup[] = [
       { id: 'hub-wan', label: 'Internet (WAN)', icon: 'i-wan', tone: 'good', matches: ['hub-wan', 'wan', 'dualwan', 'ddns', 'ipv6'] },
       { id: 'lan', label: 'Local Network', icon: 'i-lan', tone: 'sky', matches: ['lan'] },
       { id: 'segments', label: 'Network Segments', icon: 'i-segments', tone: 'violet', matches: ['segments'] },
-      { id: 'hub-traffic', label: 'Traffic & SQM', icon: 'i-traffic', tone: 'teal', matches: ['hub-traffic', 'traffic', 'speedlog', 'usage', 'qos'] },
+      { id: 'hub-traffic', label: 'Traffic & Performance', icon: 'i-traffic', tone: 'teal', matches: ['hub-traffic', 'traffic', 'speedlog', 'usage', 'qos', 'steering'] },
       { id: 'hub-security', label: 'Security & Firewall', icon: 'i-shield', tone: 'warn', matches: ['hub-security', 'aiprotect', 'parental', 'portfwd', 'dmz', 'upnp', 'firewall', 'accessmap'] },
       { id: 'beacons', label: 'Beacons', icon: 'i-beacon', tone: 'orange', matches: ['beacons'] },
       { id: 'hub-vpn', label: 'VPN', icon: 'i-vpn', tone: 'fuchsia', matches: ['hub-vpn', 'vpn', 'tailscale'] }
@@ -84,12 +84,13 @@ export const HUBS: Record<string, { title: string; tabs: HubTab[] }> = {
     ]
   },
   'hub-traffic': {
-    title: 'Traffic & SQM',
+    title: 'Traffic & Performance',
     tabs: [
       { id: 'traffic', label: 'Live Monitor' },
       { id: 'speedlog', label: 'Speed & Uptime' },
       { id: 'usage', label: 'Usage History' },
-      { id: 'qos', label: 'SQM' }
+      { id: 'qos', label: 'SQM' },
+      { id: 'steering', label: 'Packet Steering' }
     ]
   },
   'hub-security': {
@@ -172,6 +173,7 @@ export const QUICK_PAGES: QuickPage[] = [
   { id: 'speedlog', label: 'Speed & Uptime (Internet speed & downtime log)', pageTitle: 'Speed & Uptime', icon: 'i-gauge', cat: 'Traffic' },
   { id: 'usage', label: 'Usage History', icon: 'i-chart', cat: 'Traffic' },
   { id: 'qos', label: 'SQM (Smart Queue)', pageTitle: 'SQM (Smart Queue)', icon: 'i-sliders', cat: 'Traffic' },
+  { id: 'steering', label: 'Packet Steering (CPU cores)', pageTitle: 'Packet Steering', icon: 'i-steering', cat: 'Traffic' },
   { id: 'aiprotect', label: 'Protection & Adblock (Network Protection)', pageTitle: 'Protection & Adblock', icon: 'i-shield', cat: 'Security' },
   { id: 'parental', label: 'Parental Controls', icon: 'i-kids', cat: 'Security' },
   { id: 'portfwd', label: 'Port Forwarding', icon: 'i-forward', cat: 'Security' },
@@ -250,10 +252,14 @@ export function buildPageSearchText(p: QuickPage): string {
     .toLowerCase();
 }
 
+/** Text as it is compared in the search: "Wi-Fi", "wifi" and "WiFi" are the same. */
+export function foldText(text: string): string {
+  return text.toLowerCase().replace(/(\p{L})-(?=\p{L})/gu, '$1').replace(/[’']/g, '').trim();
+}
+
 export function matchesQuery(haystack: string, query: string): boolean {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
-  const text = haystack.toLowerCase();
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  const text = foldText(haystack);
   return words.every((w) => text.includes(w));
 }
 

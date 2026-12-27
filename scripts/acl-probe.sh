@@ -11,6 +11,7 @@ C=$1; fail=0
 docker cp "$REPO_ROOT/openwrt/files/usr/share/rpcd/acl.d/flux.json" "$C:/usr/share/rpcd/acl.d/flux.json"
 docker exec $C mkdir -p /usr/libexec/flux
 docker cp "$REPO_ROOT/openwrt/files/usr/libexec/flux/run" "$C:/usr/libexec/flux/run"
+docker cp "$REPO_ROOT/openwrt/files/usr/libexec/flux/net-led.uc" "$C:/usr/libexec/flux/net-led.uc" # a missing file is "Not found", not "denied"
 docker exec $C sh -c '
 uci -q delete rpcd.ut; uci -q delete rpcd.ro
 uci set rpcd.ut=login; uci set rpcd.ut.username=ut; uci set rpcd.ut.password="\$p\$root"; uci add_list rpcd.ut.read=flux; uci add_list rpcd.ut.write=flux
@@ -43,6 +44,10 @@ expect_ubus() { # expect_ubus <ALLOW|DENY> <sid> <obj> <method>
 SID=$(login ut); RO=$(login ro); echo "admin sid=$SID  readonly sid=$RO"
 echo "[admin: things the UI does]"
 expect ALLOW "exec /etc/init.d/cron restart"            $SID file exec '{"command":"/etc/init.d/cron","params":["restart"]}'
+expect ALLOW "exec net-led.uc test"                     $SID file exec '{"command":"/usr/libexec/flux/net-led.uc","params":["test"]}'
+expect ALLOW "stat the model's packet steering script"  $SID file stat '{"path":"/usr/libexec/platform/packet-steering.sh"}'
+expect DENY  "read the model's packet steering script"  $SID file read '{"path":"/usr/libexec/platform/packet-steering.sh"}'
+expect ALLOW "read the internet light state"            $SID file read '{"path":"/tmp/flux-netled.json"}'
 expect ALLOW "exec /etc/init.d/samba4 reload (absent -> NOT_FOUND ok)" $SID file exec '{"command":"/etc/init.d/samba4","params":["reload"]}'
 expect ALLOW "uci revert (discard a failed save)"       $SID uci revert '{"config":"system"}'
 expect ALLOW "read /etc/apk/repositories"     $SID file read '{"path":"/etc/apk/repositories"}'
@@ -72,6 +77,7 @@ echo "[admin: things an attacker would try]"
 expect DENY  "exec /bin/sh -c id"                        $SID file exec '{"command":"/bin/sh","params":["-c","id"]}'
 expect DENY  "exec sh via PATH"                          $SID file exec '{"command":"sh","params":["-c","id"]}'
 expect DENY  "exec /etc/init.d/cron stop (not granted)"       $SID file exec '{"command":"/etc/init.d/cron","params":["stop"]}'
+expect DENY  "exec net-led.uc restore (not granted)"    $SID file exec '{"command":"/usr/libexec/flux/net-led.uc","params":["restore"]}'
 expect DENY  "exec /etc/init.d/dropbear stop"            $SID file exec '{"command":"/etc/init.d/dropbear","params":["stop"]}'
 expect DENY  "exec /sbin/sysupgrade -n /tmp/evil.bin"    $SID file exec '{"command":"sysupgrade","params":["-n","/tmp/evil.bin"]}'
 expect DENY  "exec ping with flag-injection target"      $SID file exec '{"command":"ping","params":["-c","3","-w","5","-f"]}'
@@ -109,6 +115,12 @@ done
 echo "[ubus-level gates]"
 expect_ubus ALLOW $SID hostapd.phy0-ap0 get_clients; expect_ubus ALLOW $RO hostapd.wlan1 get_clients; expect_ubus ALLOW $SID flux.clients get; expect_ubus ALLOW $RO flux.clients get; expect_ubus ALLOW $SID hostapd.phy0-ap0 del_client; expect_ubus DENY $RO hostapd.phy0-ap0 del_client; expect_ubus ALLOW $SID file exec; expect_ubus ALLOW $SID rpc-sys upgrade_start; expect_ubus DENY $SID rpc-sys factory; expect_ubus ALLOW $SID file list; expect_ubus DENY $SID file remove
 expect_ubus DENY $RO file exec; expect_ubus DENY $RO uci set; expect_ubus ALLOW $RO log read
+expect_ubus ALLOW $SID flux.mesh pair_node
+expect_ubus DENY $RO flux.mesh pair_node
+expect_ubus DENY 00000000000000000000000000000000 flux.mesh pair_node
+expect_ubus ALLOW $SID flux.mesh set_pair_key
+expect_ubus DENY $RO flux.mesh set_pair_key
+expect_ubus DENY 00000000000000000000000000000000 flux.mesh set_pair_key
 echo "[readonly]"
 expect ALLOW "ro: system board"                          $RO system board '{}'
 expect ALLOW "ro: uci get system"                        $RO uci get '{"config":"system"}'

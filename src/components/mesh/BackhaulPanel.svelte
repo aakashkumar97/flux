@@ -18,8 +18,9 @@
   import { errorText } from '../../lib/errors';
   import { tr } from '../../lib/i18n';
   import { fmtTs } from '../../lib/speedUptimeView';
-  import { backhaulWanted, session } from '../../lib/stores';
+  import { backhaulWanted, openManage, session } from '../../lib/stores';
   import { toast } from '../../lib/toast';
+  import ApSignInButton from '../ApSignInButton.svelte';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
 
@@ -43,6 +44,7 @@
   const readOnly = $derived(Boolean($session.readOnly));
   const gateway = $derived(routers[0]);
   const aps = $derived(routers.slice(1));
+  const signInIps = $derived(aps.filter((r) => r.problem === 'signIn').map((r) => r.ip));
   const linked = $derived(aps.filter((r) => r.ready).length);
 
   async function load(quiet = false) {
@@ -113,7 +115,10 @@
   async function remove(r: BackhaulRouter) {
     if (isWirelessOnly(r)) {
       toast(
-        tr('backhaul.connectCable', 'This access point is connected over Wi-Fi only. Connect its network cable first and wait about 15 seconds.'),
+        tr(
+          'backhaul.connectCable',
+          'This access point is connected over Wi-Fi only. Connect its network cable first and wait about 15 seconds.'
+        ),
         'warning'
       );
       return;
@@ -156,12 +161,17 @@
         )}
       />
     </h2>
-    <button class="btn sm u-ml-auto" type="button" onclick={() => load()} disabled={loading || working !== null}>
-      <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
-        'common.refresh',
-        'Refresh'
-      )}
-    </button>
+    <div class="u-ml-auto u-flex u-gap-8 u-flex-wrap">
+      {#if signInIps.length > 1 && !readOnly}
+        <ApSignInButton ips={signInIps} disabled={working !== null} onSignedIn={() => load(true)} />
+      {/if}
+      <button class="btn sm" type="button" onclick={() => load()} disabled={loading || working !== null}>
+        <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
+          'common.refresh',
+          'Refresh'
+        )}
+      </button>
+    </div>
   </div>
   <div class="panel-b">
     {#if error}
@@ -196,12 +206,12 @@
                   <span class="hint">
                     {tr(
                       'backhaul.monitored',
-                      'Monitored AP: it keeps its own settings. To use this, switch it to Adopted AP in Beacons, under Manage.'
+                      'Monitored AP: it keeps its own settings. To use this, switch it to Adopted AP under Manage.'
                     )}
                   </span>
                 {:else if r.problem === 'signIn'}
                   <span class="hint">
-                    {tr('wifisched.apSignIn', 'Sign in to this access point on the Beacons page first.')}
+                    {tr('apSignIn.first', 'Sign in to this access point first.')}
                   </span>
                 {:else if r.problem === 'update'}
                   <span class="hint">{tr('autoChannel.updateFirst', 'Update Flux on this router first.')}</span>
@@ -220,7 +230,28 @@
                   {#each facts as f (f)}<span class="hint">{f}</span>{/each}
                 {/if}
               </div>
-              {#if !r.problem && !readOnly}
+              {#if r.problem === 'signIn' && !readOnly}
+                <div class="bh-act">
+                  <ApSignInButton
+                    ips={[r.ip]}
+                    name={r.name}
+                    disabled={working !== null}
+                    onSignedIn={() => load(true)}
+                  />
+                </div>
+              {:else if r.problem === 'monitored' && !readOnly}
+                <div class="bh-act">
+                  <button
+                    class="btn sm"
+                    type="button"
+                    disabled={working !== null}
+                    onclick={() => openManage(r.ip)}
+                    aria-label={tr('backhaul.manageName', 'Manage {name}', { name: r.name })}
+                  >
+                    {tr('search.manage', 'Manage')}
+                  </button>
+                </div>
+              {:else if !r.problem && !readOnly}
                 <div class="bh-act">
                   {#if r.ready}
                     <button class="btn sm danger" type="button" disabled={working !== null} onclick={() => remove(r)}>

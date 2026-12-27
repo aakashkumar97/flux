@@ -21,7 +21,7 @@
 
   let { onLeft = () => {} }: Props = $props();
 
-  let notice = $state<'' | 'removed' | 'gateway_left'>('');
+  let notice = $state<'' | 'removed' | 'gateway_left' | 'unproven'>('');
   let gatewayIp = $state('');
   /** The router went back from restored settings that did not work (mesh-guard). */
   let restoreFailed = $state(false);
@@ -36,7 +36,7 @@
       .then((r) => {
         gatewayIp = String(r?.gateway_ip || '');
         restoreFailed = r?.restore_failed === true;
-        notice = r?.state === 'removed' || r?.state === 'gateway_left' ? r.state : '';
+        notice = r?.state === 'removed' || r?.state === 'gateway_left' || r?.state === 'unproven' ? r.state : '';
       })
       .catch(() => { /* older flux-mesh without check_gateway, or no permission: show nothing */ });
   });
@@ -76,10 +76,12 @@
     <span class="u-flex-1-1-260">
       {#if notice === 'removed'}
         <b>{tr('meshMembershipBanner.removedFromTheMesh', 'Removed from the mesh:')}</b> {tr('meshMembershipBanner.theGatewayNoLongerIncludes', 'the Gateway ({gatewayIp}) no longer includes this router, probably because it was removed while this router was offline. It keeps its Wi-Fi but will not receive any more updates.', { gatewayIp })}
+      {:else if notice === 'unproven'}
+        <b>{tr('meshMembershipBanner.gatewayNotRecognised', 'Gateway not recognised:')}</b> {tr('meshMembershipBanner.couldNotProve', 'the router at {gatewayIp} could not prove that it is the Gateway this access point joined. If you reset or replaced the Gateway, sign in to this access point there (Beacons) to pair them again.', { gatewayIp })}
       {:else}
         <b>{tr('meshMembershipBanner.gatewayLeftTheMesh', 'Gateway left the mesh:')}</b> {tr('meshMembershipBanner.isNoLongerAMesh', '{gatewayIp} is no longer a mesh Gateway, so this router will not receive any more Wi-Fi updates.', { gatewayIp })}
       {/if}
-      {tr('meshMembershipBanner.leaveTheMeshToManage', 'Leave the mesh to manage this router on its own again.')}
+      {notice === 'unproven' ? tr('meshMembershipBanner.orLeave', 'Or leave the mesh to manage this router on its own.') : tr('meshMembershipBanner.leaveTheMeshToManage', 'Leave the mesh to manage this router on its own again.')}
     </span>
     {#if !$session.readOnly}
       <button class="btn sm danger" type="button" onclick={() => (confirmOpen = true)}>{tr('meshMembershipBanner.leaveMesh', 'Leave mesh')}</button>

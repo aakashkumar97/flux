@@ -11,7 +11,7 @@
   import DeviceFilterBars from '../components/devices/DeviceFilterBars.svelte';
   import DevicesDetails from '../components/devices/DevicesDetails.svelte';
   import DevicesTable from '../components/devices/DevicesTable.svelte';
-  import DevicesUnlockModal from '../components/devices/DevicesUnlockModal.svelte';
+  import ApSignInButton from '../components/ApSignInButton.svelte';
   import DevicesAddModal from '../components/devices/DevicesAddModal.svelte';
   import StaticOnGateway from '../components/StaticOnGateway.svelte';
   import { meshMembership, monitoredDhcpOff, parentalChangeAllowed, staticLeasePlace } from '../lib/meshMembership';
@@ -73,7 +73,6 @@
   let apFilters = $state<string[]>([]);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
 
-  let unlockModalOpen = $state(false);
   let showAdd = $state(false);
   let unreserveTarget = $state<DeviceRow | null>(null);
 
@@ -347,9 +346,7 @@
         <span>
           <b>{tr('devices.beaconNotSignedIn', '{count} beacon{v} not signed in:', { count: data.unauthenticatedIps.length, v: data.unauthenticatedIps.length === 1 ? '' : 's' })}</b> {tr('devices.signInToViewExact', 'Sign in to view exact per-AP clients, VLANs & live rates.')}
         </span>
-        <button class="btn sm primary" type="button" onclick={() => (unlockModalOpen = true)}>
-          {tr('devices.signInToAllBeacons', 'Sign in to all beacons')}
-        </button>
+        <ApSignInButton ips={data.unauthenticatedIps} primary onSignedIn={() => load(true)} />
       </div>
     {/if}
     <DeviceFilterBars
@@ -383,8 +380,6 @@
 
   <DevicesDetails />
 {/if}
-
-<DevicesUnlockModal bind:open={unlockModalOpen} ips={data.unauthenticatedIps} onDone={() => load(true)} />
 
 <DevicesAddModal
   bind:open={showAdd}

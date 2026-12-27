@@ -9,14 +9,12 @@
 // firmware update. Verified on OpenWrt 25.12.6/25.12.7: lines carry `{feeds/base/…}` for firmware
 // parts and `{feeds/packages/…}` / `{feeds/luci/…}` for add-ons; an add-on update can pull in newer
 // firmware libraries (luci-base pulled libubox), which the dry run catches.
-import { get, writable } from 'svelte/store';
 import { tr } from './i18n';
 import { defaultUbusClient, type UbusClient } from './ubus';
 import { execFile } from './exec';
 import { isPkgName } from './validate';
 import { isEssentialPackage } from './software';
 import { BoardInfo, callChecked } from './schemas';
-import { shouldAutoCheckUpdate } from './update';
 import { errorText } from './errors';
 
 export type PkgKind = 'addon' | 'firmware' | 'flux';
@@ -249,58 +247,4 @@ export async function updatePackages(
 /** The list after updates: what succeeded is no longer waiting. */
 export function withoutUpdated(items: readonly PkgUpdate[], done: readonly UpdateOutcome[]): PkgUpdate[] {
   return items.filter((i) => !done.some((o) => o.ok && o.name === i.name));
-}
-
-// ---- Daily check for the tab badge (this router only; never contacts openwrt.org) ----
-
-const CACHE_KEY = 'flux-pkg-updates-v1';
-
-export interface PkgUpdateState {
-  checkedAt: number | null;
-  /** Add-on updates waiting on this router (what the badge counts). */
-  addons: number;
-  firmware: number;
-}
-
-function readCache(): PkgUpdateState {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as Partial<PkgUpdateState> | null;
-    if (raw && typeof raw.checkedAt === 'number') {
-      return { checkedAt: raw.checkedAt, addons: Number(raw.addons) || 0, firmware: Number(raw.firmware) || 0 };
-    }
-  } catch {
-    /* storage unavailable or damaged: start empty */
-  }
-  return { checkedAt: null, addons: 0, firmware: 0 };
-}
-
-export const pkgUpdateState = writable<PkgUpdateState>(
-  typeof localStorage === 'undefined' ? { checkedAt: null, addons: 0, firmware: 0 } : readCache()
-);
-
-export function recordPkgUpdates(list: readonly PkgUpdate[], now = Date.now()): void {
-  const st: PkgUpdateState = {
-    checkedAt: now,
-    addons: list.filter((p) => p.kind === 'addon').length,
-    firmware: list.filter((p) => p.kind === 'firmware').length
-  };
-  pkgUpdateState.set(st);
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(st));
-  } catch {
-    /* private mode: the badge just is not remembered */
-  }
-}
-
-let inFlight: Promise<void> | null = null;
-/** At most once per update interval (like the Flux update check); failures leave the old state. */
-export function autoCheckPkgUpdates(client: UbusClient = defaultUbusClient): Promise<void> {
-  if (!shouldAutoCheckUpdate(get(pkgUpdateState).checkedAt) || inFlight) return inFlight ?? Promise.resolve();
-  inFlight = listUpdates(client)
-    .then((l) => recordPkgUpdates(l.items))
-    .catch(() => {})
-    .finally(() => {
-      inFlight = null;
-    });
-  return inFlight;
 }

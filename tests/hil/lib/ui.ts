@@ -95,3 +95,16 @@ export async function openBand(page: Page, band: string) {
   await openRoute(page, 'wireless');
   await pickTab(page, band).click();
 }
+
+/**
+ * Access point sign-in (ApSignInForm, in the window or in Beacons > Manage) with the Gateway password. Returns false
+ * when no form came up in time: the tab was still signed in.
+ */
+export async function useGatewayPassword(page: Page, timeoutMs = 30_000): Promise<boolean> {
+  const form = page.locator('form.asi').last();
+  if (!(await form.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => true, () => false))) return false;
+  await form.getByRole('button', { name: 'Gateway password', exact: true }).click();
+  await form.locator('.asi-go').click();
+  await form.waitFor({ state: 'detached', timeout: 60_000 });
+  return true;
+}

@@ -7,7 +7,7 @@
 // Needs R1 = Gateway, R2 = Adopted AP, both carrying the old '1'. Run: npm run hil -- --project=desktop --grep @ftkey
 import { test, expect, type Page } from '@playwright/test';
 import { AP, GW, sh, shIn, uciChanges, waitFor } from './lib/router';
-import { clickIfShown, keepChanges, openRoute, signIn, toasts } from './lib/ui';
+import { clickIfShown, keepChanges, openRoute, signIn, toasts, useGatewayPassword } from './lib/ui';
 
 const main = (page: Page) => page.locator('.main');
 const card = (page: Page) => main(page).locator('.mx-health');
@@ -53,8 +53,7 @@ test('@mutate @ftkey RH2 old ft_psk_generate_local 1 found by Roaming health, Fi
       // isVisible() does not wait: wait for the row's state first.
       await expect(row).toContainText('Out of sync', { timeout: 60_000 });
       await row.getByRole('button', { name: 'Sync now' }).click();
-      await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-      await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+      expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
       await main(page).getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
       await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
       expect(await waitFor(() => !raw(AP).includes(OLD), 180_000, 5000), 'R2: old option removed by the sync').toBe(true);

@@ -77,7 +77,7 @@
       {/if}
       {#if r.role !== 'gateway'}
         <button class="btn sm ghost" type="button" onclick={onManage}>
-          {r.authenticated ? tr('healthRouterCard.manage', 'Manage') : tr('healthRouterCard.signIn', 'Sign in ›')}
+          {r.authenticated ? tr('healthRouterCard.manage', 'Manage') : tr('common.signIn', 'Sign in')}
         </button>
       {/if}
     </div>
@@ -88,9 +88,9 @@
       <p class="hint u-m-0">
         {#if authFailMsg}
           <!-- The real reason (wrong password, or not yet confirmed for the Gateway password: HIL A9). -->
-          <b style={signInFailed ? 'color:var(--crit-text)' : ''}>{authFailMsg}</b> {tr('healthRouterCard.clickSignInToUnlock', 'Click')} <b>{tr('healthRouterCard.signIn', 'Sign in ›')}</b> {tr('healthRouterCard.toUnlockThisBeaconAnd', 'to unlock this beacon and return here.')}
+          <b style={signInFailed ? 'color:var(--crit-text)' : ''}>{authFailMsg}</b> 
         {:else}
-          {tr('healthRouterCard.use', 'Use')} <b>{tr('healthRouterCard.signInAll', 'Sign In All')}</b> {tr('healthRouterCard.aboveOrClick', 'above or click')} <b>{tr('healthRouterCard.signIn', 'Sign in ›')}</b> {tr('healthRouterCard.toInspectLocalSecurityConfig', 'to inspect local security & config health for this beacon.')}
+          {tr('healthRouterCard.signInToCheck', 'Sign in to check the settings of this access point.')}
         {/if}
       </p>
     {:else if !r.findings.length}

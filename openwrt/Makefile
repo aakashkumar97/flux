@@ -81,9 +81,10 @@ define Package/flux-mesh
   # backhaul and Flux's own wireless backhaul (WDS) need nothing extra.
   # ucode + its fs module do the join code's base64 (no `base64` applet on
   # stock images); both are already installed wherever firewall4 is.
+  # curl: signs in to access points only over the HTTPS key they proved (uclient-fetch cannot check a key).
   # ubus/uci/uloop: the wireless backhaul service. It also uses ucode-mod-nl80211, which every router with
   # Wi-Fi has through wifi-scripts; without Wi-Fi it never runs, so it is not pulled in here.
-  DEPENDS:=+flux +usteer +umdns +ucode +ucode-mod-fs +ucode-mod-digest +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop
+  DEPENDS:=+flux +usteer +umdns +ucode +ucode-mod-fs +ucode-mod-digest +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop +curl
   PKGARCH:=all
 endef
 
@@ -130,8 +131,10 @@ define Package/flux/install
 	$(INSTALL_BIN) ./files/usr/libexec/flux/usage-save $(1)/usr/libexec/flux/usage-save
 	$(INSTALL_BIN) ./files/usr/libexec/flux/run $(1)/usr/libexec/flux/run
 	$(INSTALL_BIN) ./files/usr/libexec/flux/auto-channel.uc $(1)/usr/libexec/flux/auto-channel.uc
+	$(INSTALL_BIN) ./files/usr/libexec/flux/net-led.uc $(1)/usr/libexec/flux/net-led.uc
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/etc/init.d/flux-usage $(1)/etc/init.d/flux-usage
+	$(INSTALL_BIN) ./files/etc/init.d/flux-netled $(1)/etc/init.d/flux-netled
 	$(INSTALL_DIR) $(1)/usr/share/flux
 	$(INSTALL_BIN) ./files/usr/share/flux/fw-include.sh $(1)/usr/share/flux/fw-include.sh
 	$(INSTALL_BIN) ./files/usr/share/flux/heal-trigger $(1)/usr/share/flux/heal-trigger
@@ -168,7 +171,7 @@ if [ -z "$${IPKG_INSTROOT}" ] && [ ! -e /www/flux/index.html ]; then
 		/etc/init.d/firewall reload 2>/dev/null || true
 	fi
 	rm -f /tmp/flux-wan-events.jsonl /tmp/flux-speedtest.jsonl /tmp/flux-wan-probe.state /tmp/flux-wan-probe.notified /tmp/flux-autochan.json /etc/flux/wan-history.json /etc/flux/speed-history.json /etc/flux/heal-manifest.json /etc/flux/heal-report.json /etc/flux/heal-stash.tar.gz /etc/uci-defaults/95-flux-heal 2>/dev/null || true
-	rm -rf /tmp/flux-wan-down /var/lock/flux-speedtest.lock /etc/flux/usage /var/run/flux-usage 2>/dev/null || true
+	rm -rf /tmp/flux-wan-down /var/lock/flux-speedtest.lock /etc/flux/usage /var/run/flux-usage /var/run/flux-netled.cfg /var/run/flux-netled.lock /tmp/flux-netled.json /etc/flux/netled-gateway 2>/dev/null || true
 	# Wi-Fi schedule: bring back every SSID the schedule had turned off (names checked like the helper does).
 	if [ -f /tmp/flux-wifisched.state ]; then
 		for i in $$(tr ',{}' '\n\n\n' < /tmp/flux-wifisched.state | sed -n 's/^[^"]*"\([A-Za-z0-9._-]*\)".*/\1/p'); do ip link set "$$i" up 2>/dev/null || true; done
@@ -184,6 +187,7 @@ if [ -z "$${IPKG_INSTROOT}" ] && [ ! -e /www/flux/index.html ]; then
 	uci -q delete flux.monitor 2>/dev/null || true
 	uci -q delete flux.usage 2>/dev/null || true
 	uci -q delete flux.autochan 2>/dev/null || true
+	uci -q delete flux.netled 2>/dev/null || true
 	uci -q commit flux 2>/dev/null || true
 	/etc/init.d/rpcd reload 2>/dev/null || true
 fi
@@ -209,7 +213,7 @@ define Package/flux-mesh/postrm
 if [ -z "$${IPKG_INSTROOT}" ] && [ ! -e /usr/libexec/rpcd/flux.mesh ]; then
 	rm -f /etc/umdns/flux.json /tmp/flux-mesh-flush 2>/dev/null || true
 	rm -rf /etc/flux/pre-adopt /etc/flux/restore-guard /etc/flux/restore-failed 2>/dev/null || true
-	rm -f /etc/flux/mesh-removed.json /etc/flux/mesh-peers.json /tmp/flux-mesh-removed.json /tmp/flux-mesh-peers.json 2>/dev/null || true
+	rm -f /etc/flux/mesh-keys.json /etc/flux/mesh-key /etc/flux/mesh-removed.json /etc/flux/mesh-peers.json /tmp/flux-mesh-removed.json /tmp/flux-mesh-peers.json 2>/dev/null || true
 	# wireless.flux_bh_* stays, like the synced Wi-Fi: it is plain WDS, and an access point without a
 	# cable would be cut off the moment it is removed.
 	uci -q delete flux.mesh 2>/dev/null || true
@@ -236,6 +240,7 @@ define Package/flux-mesh/install
 	$(INSTALL_BIN) ./files-mesh/etc/init.d/flux-backhaul $(1)/etc/init.d/flux-backhaul
 	# Roaming service: gives usteer the names of Wi-Fi networks that started late.
 	$(INSTALL_BIN) ./files-mesh/usr/libexec/flux/roam-names.uc $(1)/usr/libexec/flux/roam-names.uc
+	$(INSTALL_BIN) ./files-mesh/usr/libexec/flux/mesh-pair.uc $(1)/usr/libexec/flux/mesh-pair.uc
 	$(INSTALL_BIN) ./files-mesh/etc/init.d/flux-roam $(1)/etc/init.d/flux-roam
 	# Login-free `flux.mesh identity` only (live leave/re-join detection by the Gateway).
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d

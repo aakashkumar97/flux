@@ -8,7 +8,6 @@
   import HealthBatchBar from '../components/health/HealthBatchBar.svelte';
   import HealthFixPlanModal from '../components/health/HealthFixPlanModal.svelte';
   import HealthRouterCard from '../components/health/HealthRouterCard.svelte';
-  import HealthSignInModal from '../components/health/HealthSignInModal.svelte';
   import HealthSummary from '../components/health/HealthSummary.svelte';
   import {
     applyAuditFixes,
@@ -16,9 +15,9 @@
     runFleetConfigAudit,
     type AuditFinding
   } from '../lib/audit';
-  import { beaconAuthStates, signInAllBeacons } from '../lib/beaconSession';
+  import { signInToAps } from '../lib/apSignIn';
+  import { beaconAuthStates } from '../lib/beaconSession';
   import {
-    afterSignInAll,
     batchFixToast,
     fixAllPlan,
     fixFailuresFrom,
@@ -32,7 +31,6 @@
   } from '../lib/configHealthView';
   import { syncSingleAdoptedBeacon } from '../lib/meshSync';
   import {
-    openManageForSignIn,
     pendingHealthOrigin,
     pendingHealthTargetIp,
     pendingManageBeaconIp,
@@ -50,12 +48,6 @@
   let passphraseById = $state<Record<string, string>>({});
   let focusedIp = $state('');
   let originReturn = $state<{ route: string; tab?: string; beaconIp?: string } | null>(null);
-  let failedAuthByIp = $state<Record<string, string>>({});
-  let signInModalOpen = $state(false);
-  let signInAndFixAfter = $state(false);
-  let signInUser = $state('root');
-  let signInPass = $state('');
-  let signingInAll = $state(false);
   /** Per-finding failures from the last fix run, so one toast never hides which beacon failed. */
   let fixFailures = $state<FixFailure[]>([]);
   /** Fixes waiting for the user's confirmation (diff / consequence list). */
@@ -120,12 +112,6 @@
     go('beacons');
   }
 
-  function openSignInAllModal(fixAfter: boolean) {
-    signInAndFixAfter = fixAfter;
-    signInPass = '';
-    signInModalOpen = true;
-  }
-
   const fixOpts = () => ({
     gatewayIp: report!.gatewayIp, // callers check report first
     ...(report!.localIp !== undefined ? { localIp: report!.localIp } : {}),
@@ -162,33 +148,22 @@
     if (list?.length) await runFixes(list, 'across your network');
   }
 
-  function handleFixAllClick() {
-    if ($session.readOnly || fixing) return;
-    if (unauthenticatedIps.length > 0) {
-      openSignInAllModal(true);
-      return;
-    }
-    applyAllSafeFixes();
+  /** Sign in to the routers that need it; the page then reads them again. */
+  async function signIn(ips: string[]) {
+    if ((await signInToAps(ips)).signedIn.length) await scan();
   }
 
-  async function submitSignInAll() {
-    // HW-24: an empty password is valid (a router with no root password); the router refuses it otherwise.
-    if (!signInUser.trim() || signingInAll) return;
-    signingInAll = true;
-    try {
-      const res = await signInAllBeacons(unauthenticatedIps, signInUser.trim(), signInPass);
-      signInPass = '';
-      const next = afterSignInAll(failedAuthByIp, res);
-      failedAuthByIp = next.failedAuthByIp;
-      signInModalOpen = false;
-      show(next.toast);
-      await scan();
-      if (signInAndFixAfter) {
-        applyAllSafeFixes();
-      }
-    } finally {
-      signingInAll = false;
+  async function handleFixAllClick() {
+    if ($session.readOnly || fixing) return;
+    if (unauthenticatedIps.length > 0) {
+      const res = await signInToAps(unauthenticatedIps, {
+        continueLabel: tr('configHealth.signInAndFix', 'Sign in and fix'),
+        ...(fixableCount > 0 ? { skipLabel: tr('configHealth.fixOthers', 'Fix only the other routers') } : {})
+      });
+      if (res.signedIn.length) await scan();
+      if (res.outcome === 'cancel') return;
     }
+    applyAllSafeFixes();
   }
 
   async function runSingleFix(f: AuditFinding) {
@@ -235,9 +210,7 @@
 
   function manageRouter(ip: string, authenticated: boolean) {
     if (!authenticated) {
-      // Come back to this router's Health card once signed in.
-      pendingHealthTargetIp.set(ip);
-      openManageForSignIn(ip);
+      void signIn([ip]);
       return;
     }
     pendingManageBeaconIp.set(ip);
@@ -264,8 +237,8 @@
       {scanning ? tr('common.scanning', 'Scanning…') : routers.length > 1 ? tr('configHealth.rescanFleet', 'Rescan Fleet') : tr('common.rescan', 'Rescan')}
     </button>
     {#if unauthenticatedIps.length > 0 && !$session.readOnly}
-      <button class="btn" type="button" disabled={scanning || fixing} onclick={() => openSignInAllModal(false)}>
-        <Icon name="i-key" size={14} /> {tr('configHealth.signInAll', 'Sign In All ({count})', { count: unauthenticatedIps.length })}
+      <button class="btn" type="button" disabled={scanning || fixing} onclick={() => signIn(unauthenticatedIps)}>
+        <Icon name="i-key" size={14} /> {unauthenticatedIps.length > 1 ? tr('apSignIn.all', 'Sign in to all ({count})', { count: unauthenticatedIps.length }) : tr('common.signIn', 'Sign in')}
       </button>
     {/if}
     {#if (fixableCount > 0 || unauthenticatedIps.length > 0) && !$session.readOnly}
@@ -300,7 +273,7 @@
   {#each routers as r (r.ip)}
     <HealthRouterCard
       {r}
-      authFailMsg={failedAuthByIp[r.ip] || (!r.authenticated ? $beaconAuthStates[r.ip]?.lastError : '') || ''}
+      authFailMsg={(!r.authenticated && $beaconAuthStates[r.ip]?.lastError) || ''}
       focused={focusedIp === r.ip}
       bind:selectedIds
       bind:choiceById
@@ -320,21 +293,5 @@
 {/if}
 
 <LuciMap maxWidth="none" rows={HEALTH_LUCI_ROWS} />
-
-<HealthSignInModal
-  open={signInModalOpen}
-  fixAfter={signInAndFixAfter}
-  busy={signingInAll}
-  remaining={unauthenticatedIps.length}
-  canSkip={fixableCount > 0}
-  bind:user={signInUser}
-  bind:pass={signInPass}
-  onCancel={() => (signInModalOpen = false)}
-  onSkip={() => {
-    signInModalOpen = false;
-    applyAllSafeFixes();
-  }}
-  onSubmit={submitSignInAll}
-/>
 
 <HealthFixPlanModal plan={fixPlan} busy={fixing} onConfirm={() => void confirmFixPlan()} onCancel={() => (fixPlan = null)} />

@@ -252,10 +252,10 @@ test('@adpsys CH-ADP Adopted AP Config Health: Rescan = R2\'s own card, role rul
   expect(text.includes('Web UI allows unencrypted HTTP'), 'HTTP finding iff uhttpd serves HTTPS without redirect').toBe(httpOpen);
   expect(text, 'the DNS-rebinding rule is the Gateway\'s').not.toContain('DNS rebinding protection is disabled');
   if (pill === 0) await expect(card).toContainText('No issues detected on');
-  await expect(main(page).getByRole('button', { name: /^Sign In All/ }), 'nothing to sign in to from an AP').toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /^Sign in/ }), 'nothing to sign in to from an AP').toHaveCount(0);
 
   // Manage on R2's own card (UNVERIFIED what it should open): logged; must write nothing.
-  const manage = card.getByRole('button', { name: /^(Manage|Sign in ›)$/ });
+  const manage = card.getByRole('button', { name: /^(Manage|Sign in)$/ });
   if (await manage.count()) {
     const label = (await manage.innerText()).trim();
     await manage.click();
@@ -300,10 +300,10 @@ test('@adpsys CH-MON Monitored AP Config Health: Rescan = R2\'s own card, role r
   expect(text.includes('Web UI allows unencrypted HTTP'), 'HTTP finding iff uhttpd serves HTTPS without redirect').toBe(httpOpen);
   await expect(card.getByRole('button', { name: /on Gateway & Sync/ }), 'Wi-Fi fixes run on R2 itself').toHaveCount(0);
   if (pill === 0) await expect(card).toContainText('No issues detected on');
-  await expect(main(page).getByRole('button', { name: /^Sign In All/ }), 'nothing to sign in to from an AP').toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /^Sign in/ }), 'nothing to sign in to from an AP').toHaveCount(0);
 
   // Manage on R2's own card (UNVERIFIED what it should open): logged; must write nothing.
-  const manage = card.getByRole('button', { name: /^(Manage|Sign in ›)$/ });
+  const manage = card.getByRole('button', { name: /^(Manage|Sign in)$/ });
   if (await manage.count()) {
     const label = (await manage.innerText()).trim();
     await manage.click();

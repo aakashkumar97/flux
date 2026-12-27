@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, shIn, uciGet, uciChanges, waitFor, runningAps, configSnapshot, changedConfigs, mainWifi } from './lib/router';
 import { sweepRoutes } from './lib/sweep';
 import { GATEWAY_ONLY_PAGES } from '../../src/lib/nav';
-import { signIn, openRoute, openBand, keepChanges, clickIfShown } from './lib/ui';
+import { signIn, openRoute, openBand, keepChanges, clickIfShown, useGatewayPassword } from './lib/ui';
 import { probeWifi, cleanupProbe } from './lib/wifiClient';
 
 test.describe.configure({ mode: 'serial' });
@@ -74,8 +74,7 @@ test('@mutate @s2 S2 Gateway SSID rename: untrusted AP goes Out of sync, Sync no
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toContainText('Out of sync', { timeout: 30_000 });
   await row.getByRole('button', { name: 'Sync now' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await page.locator('.main').getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
   await expect(page.locator('.toast').filter({ hasText: /synced|Sync/i }).first()).toBeVisible({ timeout: 120_000 });
@@ -163,8 +162,7 @@ test('@mutate @s2 S2-R Roaming: usteer peers see each other; a Gateway steering 
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toContainText('Out of sync', { timeout: 60_000 });
   await row.getByRole('button', { name: 'Sync now' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await page.locator('.main').getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
   await apFollows(-70);

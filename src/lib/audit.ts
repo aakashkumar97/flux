@@ -4,6 +4,7 @@ import { tr } from './i18n';
 import { DEFAULT_NETMASK, OPENWRT_LAN_IP, TIMEOUT_MS } from './defaults';
 import { get, writable } from 'svelte/store';
 import { autoAuthenticateBeacons, getBeaconAuthState, getBeaconClient } from './beaconSession';
+import { notePairing } from './meshPairing';
 import { inferMeshRadioBand, isIpInNetmask, sha256Hex } from './meshCrypto';
 import { meshSyncState, readGatewayMainWifiProfile, syncAdoptedBeacons, syncSingleAdoptedBeacon } from './meshSync';
 import { readRouterTimeState, configureBeaconTimeAndCountry } from './timeSync';
@@ -858,6 +859,7 @@ export async function runFleetConfigAudit(): Promise<FleetAuditReport> {
     const gwIp = localIsAgent && localMeshRes?.gateway_ip ? localMeshRes.gateway_ip.trim() : localIp;
     const gwName = localIsAgent ? gwIp : localName;
     const rawNodes = nodesRes.nodes;
+    notePairing(rawNodes);
     const seenRemoteIps = new Set<string>([localIp, gwIp]);
     const remoteNodes = localIsAgent
       ? []

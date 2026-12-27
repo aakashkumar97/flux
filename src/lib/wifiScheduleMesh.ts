@@ -102,7 +102,7 @@ export interface MirrorOutcome {
   ok: boolean;
   changed: number;
   error?: string;
-  /** Not signed in: only the Beacons page can fix it, not a retry. */
+  /** Not signed in: a sign-in can fix it, not a retry. */
   signIn?: boolean;
 }
 
@@ -128,7 +128,7 @@ export async function mirrorToAdoptedAps(
         ok: false,
         changed: 0,
         signIn: true,
-        error: tr('wifisched.apSignIn', 'Sign in to this access point on the Beacons page first.')
+        error: tr('apSignIn.first', 'Sign in to this access point first.')
       });
       continue;
     }

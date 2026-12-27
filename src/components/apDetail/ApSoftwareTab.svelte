@@ -16,6 +16,7 @@
     getFirmware,
     getFreeStorageKb,
     featureAppsFor,
+    isAppInstalled,
     type FwInfo,
     type SoftwareList
   } from '../../lib/software';
@@ -120,6 +121,9 @@
   let swInstalledFeatureIds = $derived(
     new Set((swList?.packages ?? []).map((p) => p.notable?.id).filter((id): id is string => Boolean(id)))
   );
+  const appsAvailable = $derived(
+    featureAppsFor(!isMonitored).filter((a) => !isAppInstalled(a, swInstalledNames, swInstalledFeatureIds)).length
+  );
 
   // Loads when the tab opens, and again whenever the page bumps reloadToken.
   $effect(() => {
@@ -157,12 +161,15 @@
   <!-- One-click Router Feature Apps -->
   <div class="panel u-shadow-none u-mb-16">
     <div class="panel-h">
-      <h2>{tr('apSoftwareTab.routerFeaturesApps', 'Router Features & Apps')}</h2>
+      <h2>
+        {tr('apSoftwareTab.routerFeaturesApps', 'Router Features & Apps')}
+        {#if swList?.pm && appsAvailable}<span class="cnt-pill">{tr('featureApps.nAvailable', '{n} available', { n: appsAvailable })}</span>{/if}
+      </h2>
       <span class="sub">{tr('apSoftwareTab.1ClickInstall', '1-click install')}</span>
     </div>
     <div class="panel-b ap-appgrid">
       {#each featureAppsFor(!isMonitored) as a (a.id)}
-        {@const inst = swInstalledNames.has(a.pkg) || swInstalledFeatureIds.has(a.id)}
+        {@const inst = isAppInstalled(a, swInstalledNames, swInstalledFeatureIds)}
         <div class="ap-appcard">
           <div class="ap-appname">
             <span>{a.label}</span>

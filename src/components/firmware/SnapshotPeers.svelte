@@ -7,7 +7,7 @@
   import { toast } from '../../lib/toast';
   import { errorText } from '../../lib/errors';
   import { isIpv4 } from '../../lib/validate';
-  import { beaconAuthStates, getBeaconAuthState, getBeaconClient } from '../../lib/beaconSession';
+  import { getBeaconClient } from '../../lib/beaconSession';
   import { loadSystem } from '../../lib/system';
   import { meshTargets, type MeshTarget } from '../../lib/meshTargets';
   import {
@@ -21,7 +21,8 @@
     type PeerChoice,
     type PeerOutcome
   } from '../../lib/snapshotCopies';
-  import ApLoginForm from '../apDetail/ApLoginForm.svelte';
+  import { signInToAp } from '../../lib/apSignIn';
+  import ApSignInButton from '../ApSignInButton.svelte';
 
   interface Props {
     readOnly: boolean;
@@ -34,15 +35,12 @@
   let rows = $state<PeerOutcome[]>([]);
   let busy = $state(false);
   let peerIp = $state('');
-  let peerUser = $state('root');
   /** Copies on the peer, this router's own first (HW-52: matched by MAC, not by name). */
   let peerCopies = $state<PeerChoice[] | null>(null);
   let peerErr = $state('');
-  let signingIn = $state(false);
 
   const adopted = $derived(targets.filter((t) => t.kind === 'adopt'));
   const ipOk = $derived(isIpv4(peerIp.trim()));
-  const auth = $derived($beaconAuthStates[peerIp.trim()] ?? getBeaconAuthState(peerIp.trim()));
 
   onMount(async () => {
     try {
@@ -80,10 +78,7 @@
     if (!ipOk) return;
     peerErr = '';
     peerCopies = null;
-    if (!getBeaconAuthState(ip).authenticated) {
-      signingIn = true;
-      return;
-    }
+    if (!(await signInToAp(ip))) return;
     busy = true;
     try {
       const [copies, ownTag] = await Promise.all([listPeerCopies(getBeaconClient(ip)), routerMacTag()]);
@@ -136,6 +131,7 @@
                 {r.signIn ? tr('wifisched.apsSignIn', 'Sign-in needed') : tr('wifisched.apsNotUpdated', 'Not updated')}
               </span>
               <span class="hint">{r.error}</span>
+              {#if r.signIn}<ApSignInButton ips={[r.ip]} name={r.name} disabled={busy} onSignedIn={exchange} />{/if}
             {/if}
           </li>
         {/each}
@@ -164,19 +160,6 @@
         'Address of another Flux router in your mesh. You sign in to it with its own password.'
       )}
     </p>
-    {#if signingIn}
-      <ApLoginForm
-        beacon={{ ip: peerIp.trim() }}
-        beaconLabel={peerIp.trim()}
-        {auth}
-        bind:loginUser={peerUser}
-        onClose={() => (signingIn = false)}
-        onSignedIn={async () => {
-          signingIn = false;
-          await lookUp();
-        }}
-      />
-    {/if}
     {#if peerErr}<p class="sc-err" role="alert">{peerErr}</p>{/if}
     {#if peerCopies}
       {#if peerCopies.length === 0}

@@ -8,7 +8,7 @@
 // (it exchanges with the Adopted AP) and skips there. Unset = the Gateway, as before.
 import { test, expect, type Page } from '@playwright/test';
 import { sh, trySh, uciChanges, waitFor } from './lib/router';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, clickIfShown, useGatewayPassword } from './lib/ui';
 import { DUT, PEER, ON_AP, COLUMN, rowId, expectColumn, gwHasAdoptedAp } from './lib/dut';
 
 test.describe.configure({ mode: 'serial' });
@@ -99,8 +99,7 @@ test('@mutate @fb2 FB2c Exchange with the Adopted AP → R1 snapshot on R2; Show
   // (blank in the lab) signs in, then the list is read. The exchange then reuses that AP session.
   await main(page).getByRole('textbox', { name: 'Restore this router from' }).fill(PEER);
   await main(page).getByRole('button', { name: 'Show copies', exact: true }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click({ timeout: 30_000 });
-  await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await expect(main(page).getByText('That router holds no copies yet.'), 'R2 holds nothing before').toBeVisible({ timeout: 30_000 });
 
   await main(page).getByRole('button', { name: 'Exchange with access points now', exact: true }).click();
@@ -162,8 +161,7 @@ test(`@mutate @fb2 ${rowId('FB2c')} AP: Show copies from the Gateway lists the A
     // The Gateway needs a session on the AP: Show copies there asks once ("Use my Gateway password").
     await gw.locator('.main').getByRole('textbox', { name: 'Restore this router from' }).fill(DUT);
     await gw.locator('.main').getByRole('button', { name: 'Show copies', exact: true }).click();
-    await clickIfShown(gw.getByRole('button', { name: 'Use my Gateway password' }), 30_000);
-    await clickIfShown(gw.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+    await useGatewayPassword(gw, 30_000);
     const gwSec = gw.locator('.main .sc-sec').filter({ hasText: 'Copies on other routers' });
     await expect(gwSec, 'the Gateway is signed in to the AP (its copies list answered)').toContainText(/holds no copies yet|Restore/, { timeout: 30_000 });
     if (COLUMN === 'monitored') {
@@ -173,8 +171,7 @@ test(`@mutate @fb2 ${rowId('FB2c')} AP: Show copies from the Gateway lists the A
       expect(sh(PEER, 'ubus call flux.snapshot list_peer'), 'the Gateway holds nothing of the Monitored AP').toBe(peersGw0);
       await main(page).getByRole('textbox', { name: 'Restore this router from' }).fill(PEER);
       await main(page).getByRole('button', { name: 'Show copies', exact: true }).click();
-      await clickIfShown(page.getByRole('button', { name: /Use my (Gateway|router) password/ }), 15_000);
-      await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+      await useGatewayPassword(page, 15_000);
       await expect(main(page).getByText('That router holds no copies yet.'), 'honest: nothing held for it').toBeVisible({ timeout: 30_000 });
       expect(uciChanges(DUT), 'nothing staged').toBe('');
       return;
@@ -191,8 +188,7 @@ test(`@mutate @fb2 ${rowId('FB2c')} AP: Show copies from the Gateway lists the A
 
     await main(page).getByRole('textbox', { name: 'Restore this router from' }).fill(PEER);
     await main(page).getByRole('button', { name: 'Show copies', exact: true }).click();
-    await clickIfShown(page.getByRole('button', { name: /Use my (Gateway|router) password/ }), 15_000);
-    await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+    await useGatewayPassword(page, 15_000);
     const sec = main(page).locator('.sc-sec').filter({ hasText: 'Copies on other routers' });
     await expect(sec, 'the copy is listed').not.toContainText('That router holds no copies yet.', { timeout: 30_000 });
     console.log(`FB2c-AP Show copies: ${(await sec.innerText()).replace(/\s+/g, ' ').slice(0, 300)}`);

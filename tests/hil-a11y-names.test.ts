@@ -69,15 +69,6 @@ test('toggles: no <label aria-label> wrapping an input that has no name of its o
   assert.deepEqual(bad, []);
 });
 
-// HW-24 (approved 2026-12-23): "Sign in to all beacons" accepts an empty password (a router that has
-// none); before, Connect returned silently.
-test('Devices: Sign in to all beacons does not refuse an empty password', () => {
-  const s = src('src/components/devices/DevicesUnlockModal.svelte');
-  const fn = s.slice(s.indexOf('async function doUnlockAll'), s.indexOf('unlockingBeacons = true'));
-  assert.doesNotMatch(fn, /!unlockPass/);
-  assert.match(fn, /if \(!unlockUser\.trim\(\) \|\| unlockingBeacons\) return;/);
-});
-
 // HIL W8 crawl: the two IoT policy switches had no name (text sat in a sibling .lbl div).
 test('IoT policy switches are named', () => {
   const s = src('src/components/iot/IotPolicyPanel.svelte');
@@ -96,10 +87,9 @@ test('IPv6 controls are named', () => {
 // HW-24 (approved): every "sign in to all" path accepts an empty password (Config Health, its modal,
 // Software updates), like Devices' dialog. The router itself refuses it when it has a password.
 test('HW-24 no sign-in-all form refuses an empty password by itself', () => {
-  assert.doesNotMatch(src('src/screens/ConfigHealth.svelte'), /!signInUser\.trim\(\) \|\| !signInPass/);
-  assert.doesNotMatch(src('src/screens/Software.svelte'), /!signInUser\.trim\(\) \|\| !signInPass/);
-  assert.doesNotMatch(src('src/components/health/HealthSignInModal.svelte'), /!user\.trim\(\) \|\| !pass/);
-  assert.doesNotMatch(src('src/components/devices/DevicesUnlockModal.svelte'), /!unlockPass/);
+  const s = src('src/components/ApSignInForm.svelte');
+  assert.match(s, /disabled=\{busy \|\| !picked\.length\}/, 'only the ticks decide');
+  assert.doesNotMatch(s, /!password\b|!gatewayPassword|!ownPassword/);
 });
 
 // HIL A9: Config Health said "password differs from Gateway" for every failed automatic sign-in, also

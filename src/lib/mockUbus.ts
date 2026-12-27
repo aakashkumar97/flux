@@ -94,6 +94,7 @@ const MOCK_UCI: Record<string, Record<string, MockSection>> = {
     led_status: { '.type': 'led', name: 'Status LED', sysfs: 'blue:status', trigger: 'netdev', dev: 'br-lan', interval: '50', mode: ['link', 'tx', 'rx'], default: '1' }
   },
   network: {
+    globals: { '.type': 'globals', ula_prefix: 'fd12:3456:789a::/48' },
     cfg_br_lan: { '.type': 'device', name: 'br-lan', type: 'bridge', ports: ['lan1', 'lan2', 'lan3', 'lan4'] },
     lan: { '.type': 'interface', device: 'br-lan', proto: 'static', ipaddr: '192.168.1.1', netmask: '255.255.255.0' },
     wan: { '.type': 'interface', proto: 'dhcp', device: 'eth1' },
@@ -395,6 +396,18 @@ function mockAutoChannel(better: number, ch5: unknown = 36, ch24: unknown = 6): 
       radio0: radio('5', Number(ch5), [4, 6, 3, 5])
     }
   });
+}
+
+/** Nobody chose a light: the demo's status LED has a rule (blue:status), so nothing is picked, as on a router. */
+function mockNetLedLight(s: MockSection | undefined): Record<string, unknown> {
+  const style = s?.style ?? 'colour';
+  return { shows: !s?.main ? '' : s.dark === '1' ? 'dark' : style, style, main: s?.main ?? null, gateway: null };
+}
+/** What net-led.uc writes while the internet status light is on; no file while it is off. */
+function mockNetLed(s: MockSection | undefined): string {
+  if (s?.enabled === '0') throw Object.assign(new Error('NOT_FOUND'), { code: 4 });
+  const at = Math.floor(Date.now() / 1000);
+  return JSON.stringify({ state: 'online', since: at - 900, checked: at, ...mockNetLedLight(s) });
 }
 
 const MOCK_FILES: Record<string, string> = {
@@ -836,6 +849,8 @@ export function mockCall(object: string, method: string, params: Record<string, 
         ? { entries: ['duckdns.org', 'dynv6.com', 'dyn.com', 'dynu.com', 'afraid.org-basicauth', 'desec.io', 'freedns.42.pl', 'ovh.com'].map((n) => ({ name: `${n}.json`, type: 'file' })) }
         : { entries: [] };
     case 'file.stat':
+      // Only a few Broadcom models have their own packet steering script.
+      if (params.path === '/usr/libexec/platform/packet-steering.sh') throw Object.assign(new Error('NOT_FOUND'), { code: 4 });
       return { type: 'file', size: 1024 };
     case 'file.read': {
       const p = String(params.path || '');
@@ -851,7 +866,7 @@ export function mockCall(object: string, method: string, params: Record<string, 
       }
       if (p === '/proc/stat') {
         mockCpuBusy += 18; mockCpuIdle += 82;
-        return { data: `cpu  ${mockCpuBusy} 0 0 ${mockCpuIdle} 0 0 0 0 0 0\n` };
+        return { data: `cpu  ${mockCpuBusy} 0 0 ${mockCpuIdle} 0 0 0 0 0 0\n${[0, 1, 2, 3].map((n) => `cpu${n} 0 0 0 0 0 0 0 0 0 0\n`).join('')}` };
       }
       if (p === '/proc/sys/net/netfilter/nf_conntrack_count') return { data: '184\n' };
       if (p === '/proc/sys/net/netfilter/nf_conntrack_max') return { data: '16384\n' };
@@ -865,6 +880,7 @@ export function mockCall(object: string, method: string, params: Record<string, 
         return { data: 'none timer heartbeat [default-on] netdev phy0tpt\n' };
       }
       if (p === '/tmp/flux-autochan.json') return { data: mockAutoChannel(11) };
+      if (p === '/tmp/flux-netled.json') return { data: mockNetLed(MOCK_UCI.flux?.netled) };
       if (p in MOCK_FILES) return { data: MOCK_FILES[p] };
       return { data: '' };
     }
@@ -1121,7 +1137,8 @@ export function mockCall(object: string, method: string, params: Record<string, 
                   profile_rev: b.profile_rev === '__MATCH__' ? ctrlRev : b.profile_rev,
                   flux_version: b.version,
                   clientCount: b.clients.length,
-                  self: false
+                  self: false,
+                  paired: mockUnpaired.has(b.ip) ? 'no' : 'yes'
                 }))
             : mockMesh.role === 'agent'
               ? [{ name: 'gateway-router', ip: '192.168.1.1', mac: '02:11:22:33:44:01', role: 'controller', mode: 'adopt', backhaul: 'wired', profile_rev: ctrlRev, self: false }]
@@ -1223,12 +1240,18 @@ export function mockCall(object: string, method: string, params: Record<string, 
         mode: String(params.role || 'controller') === 'standalone' ? 'standalone' : 'adopt'
       };
       return { ok: true };
+    case 'flux.mesh.pair_node':
+      if (mockMesh.role !== 'controller') return { ok: false, error: 'not_gateway' };
+      if (!params.session) return { ok: false, error: 'sign_in' };
+      mockUnpaired.delete(String(params.ip ?? ''));
+      return { ok: true };
     case 'flux.mesh.check_gateway': {
       // Demo: append ?orphan to the URL to see the "removed from the mesh" banner on an AP.
       if (mockMesh.role !== 'agent' || !mockMesh.gateway_ip) return { state: 'not_agent', gateway_ip: mockMesh.gateway_ip || '' };
       const orphan = typeof location !== 'undefined' && /[?&]orphan\b/.test(location.search);
       const back = typeof location !== 'undefined' && /[?&]restorefailed\b/.test(location.search);
-      return { state: orphan ? 'removed' : 'member', gateway_ip: mockMesh.gateway_ip, ...(back ? { restore_failed: true } : {}) };
+      const unproven = typeof location !== 'undefined' && /[?&]unproven\b/.test(location.search);
+      return { state: orphan ? 'removed' : unproven ? 'unproven' : 'member', gateway_ip: mockMesh.gateway_ip, ...(back ? { restore_failed: true } : {}) };
     }
     case 'flux.mesh.identity':
       return {
@@ -1309,6 +1332,9 @@ export function mockCall(object: string, method: string, params: Record<string, 
       const targetIp = String(params.ip || '').trim();
       const ssrfErr = checkMockApSsrf(targetIp);
       if (ssrfErr) return { ok: false, error: ssrfErr };
+      if (key === 'flux.ap.call' && mockUnpaired.has(targetIp) && params.allow_unproven !== true) {
+        return { ok: false, unproven: true, error: 'This router did not prove that it is your access point, so nothing was sent to it.' };
+      }
       const httpOnly = Boolean(MOCK_BEACONS.find((x) => x.ip === targetIp)?.httpOnly);
       if (key === 'flux.ap.probe') {
         return httpOnly
@@ -1334,6 +1360,8 @@ export function mockCall(object: string, method: string, params: Record<string, 
         // Like OpenWrt 25.12 netifd: `network.wireless status` rejects the ubus_rpc_session that every
         // /ubus call carries (UBUS_STATUS_INVALID_ARGUMENT); luci-rpc getWirelessDevices answers instead.
         if (obj === 'network.wireless' && meth === 'status') return { jsonrpc: '2.0', id, result: [2] };
+        // The demo takes any password but this one, so a refused sign-in can be seen and tested.
+        if (obj === 'session' && meth === 'login' && (args as { password?: unknown })?.password === 'wrong') return { jsonrpc: '2.0', id, result: [6] };
         // The backhaul service runs only while its networks are in the settings.
         if (obj === 'flux.backhaul' && !MOCK_BEACONS.find((x) => x.ip === targetIp)?.uci.wireless?.flux_bh_sta) return { jsonrpc: '2.0', id, result: [4] };
         const res = obj === 'luci-rpc' && meth === 'getWirelessDevices'
@@ -1373,6 +1401,10 @@ interface MockBeaconState {
 }
 
 const mockRemovedBeacons = new Set<string>();
+// Demo only: ?unpaired=192.168.1.2 shows that access point as not paired until someone signs in to it.
+const mockUnpaired = new Set<string>(
+  typeof location !== 'undefined' ? new URLSearchParams(location.search).getAll('unpaired') : []
+);
 
 // Mirrors flux.mesh _apply_default_steering / _clear_mesh_roaming for the demo.
 const MOCK_STEER_DEFAULTS = {

@@ -25,6 +25,7 @@ const PAGES = [
   'speedlog',
   'usage',
   'qos',
+  'steering',
   'aiprotect',
   'parental',
   'portfwd',

@@ -2,7 +2,7 @@
   import { tr } from '../../lib/i18n';
   // One-click router feature apps: installed ones open their screen, the others install their package.
   import { isAdoptedAp } from '../../lib/meshMembership';
-  import { featureAppsFor } from '../../lib/software';
+  import { featureAppsFor, isAppInstalled } from '../../lib/software';
   import { go, session } from '../../lib/stores';
 
   interface Props {
@@ -13,27 +13,40 @@
     onInstall: (pkg: string) => void;
   }
   let { installedNames, installedFeatureIds, canInstall, busy, onInstall }: Props = $props();
+
+  const apps = $derived(
+    featureAppsFor($isAdoptedAp).map((a) => ({ ...a, inst: isAppInstalled(a, installedNames, installedFeatureIds) }))
+  );
+  const available = $derived(apps.filter((a) => !a.inst).length);
 </script>
 
 <div class="panel u-mb-18">
   <div class="panel-h">
-    <h2>{tr('featureApps.routerFeaturesApps', 'Router Features & Apps')}</h2>
+    <h2>
+      {tr('featureApps.routerFeaturesApps', 'Router Features & Apps')}
+      {#if canInstall && available}<span class="cnt-pill">
+          {tr('featureApps.nAvailable', '{n} available', { n: available })}
+        </span>{/if}
+    </h2>
     <span class="sub">{tr('featureApps.1ClickInstall', '1-click install')}</span>
   </div>
   <div class="panel-b appgrid">
-    {#each featureAppsFor($isAdoptedAp) as a (a.id)}
-      {@const inst = installedNames.has(a.pkg) || installedFeatureIds.has(a.id)}
+    {#each apps as a (a.id)}
       <div class="appcard">
         <div class="appname">
           <span>{a.label}</span>
-          <span class="statechip {inst ? 'st-ok' : 'st-sched'}">{inst ? tr('featureApps.installed', 'Installed') : tr('featureApps.available', 'Available')}</span>
+          <span class="statechip {a.inst ? 'st-ok' : 'st-sched'}">
+            {a.inst ? tr('featureApps.installed', 'Installed') : tr('featureApps.available', 'Available')}
+          </span>
         </div>
         <div class="apphint">{a.hint}</div>
         <div class="u-flex u-gap-8 u-mt-10">
-          {#if inst && a.screen}
+          {#if a.inst && a.screen}
             <button class="btn sm primary" onclick={() => go(a.screen!)}>{tr('common.open2', 'Open ›')}</button>
-          {:else if !inst && canInstall && !$session.readOnly}
-            <button class="btn sm" onclick={() => onInstall(a.pkg)} disabled={busy}>{tr('featureApps.install', 'Install {pkg}', { pkg: a.pkg })}</button>
+          {:else if !a.inst && canInstall && !$session.readOnly}
+            <button class="btn sm" onclick={() => onInstall(a.pkg)} disabled={busy}>
+              {tr('featureApps.install', 'Install {pkg}', { pkg: a.pkg })}
+            </button>
           {/if}
         </div>
       </div>

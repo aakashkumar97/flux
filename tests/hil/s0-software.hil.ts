@@ -11,7 +11,7 @@
 // SW4 installs/removes curl on R2. SW5 is the Gateway's fleet table and skips there. Unset = the Gateway.
 import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, trySh, uciChanges, waitFor } from './lib/router';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, clickIfShown, useGatewayPassword } from './lib/ui';
 import { DUT, PEER, ON_AP, rowId, expectColumn } from './lib/dut';
 
 const main = (page: Page) => page.locator('.main');
@@ -68,8 +68,7 @@ test(`@sw @sw1 ${rowId('SW1-SW3')} Software checks: add-on updates = apk list -u
   } else {
     await panel.getByRole('combobox', { name: 'Router' }).selectOption({ index: 1 });
     await panel.getByRole('button', { name: 'Check for updates' }).click();
-    await clickIfShown(panel.getByRole('button', { name: 'Use my Gateway password' }), 5000);
-    await clickIfShown(panel.getByRole('button', { name: 'Connect', exact: true }), 5000);
+    await useGatewayPassword(page, 5000);
     const ui2 = await addonNames(page);
     const be2 = upgradable(AP);
     console.log(`SW1 R2 Flux lists ${ui2.length}; apk list -u ${be2.length}`);
@@ -167,9 +166,8 @@ test('@sw @sw5 SW5 Fleet table "Sign in" on an up-to-date Adopted AP signs it in
   console.log(`SW5 Sign in still shown 15 s after load: ${await btn.isVisible()}`);
   const before = logins.length;
   await btn.click();
-  const dlg = page.getByRole('dialog', { name: 'Sign in to Beacons' });
-  await dlg.getByRole('button', { name: 'Sign in & Continue' }).click();
-  await expect(page.locator('.toast').filter({ hasText: 'Signed in to 1 router(s).' }).first()).toBeVisible({ timeout: 60_000 });
+  expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
+  await expect(page.locator('.toast').filter({ hasText: 'Signed in to ' }).first()).toBeVisible({ timeout: 60_000 });
   console.log(`SW5 logins before click: ${logins.slice(0, before).join(', ')}; after: ${logins.slice(before).join(', ') || '-'}`);
   expect(logins, 'R2 really signed in (a login on R2 itself)').toContain(AP);
   await expect(btn, 'R2 signed in: no Sign in left').toHaveCount(0, { timeout: 60_000 });

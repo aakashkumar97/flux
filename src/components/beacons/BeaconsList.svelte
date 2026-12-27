@@ -1,9 +1,11 @@
 <script lang="ts">
   import { tr } from '../../lib/i18n';
   // Beacons: the routers in this network, their status, and Sync now / Manage / Remove (Leave on an AP).
+  import ApSignInButton from '../ApSignInButton.svelte';
   import Icon from '../Icon.svelte';
   import AutoRefreshBadge from '../AutoRefreshBadge.svelte';
   import { nodeBadge, nodeKindOf } from '../../lib/fleet';
+  import { signInToAp } from '../../lib/apSignIn';
   import { beaconAuthStates } from '../../lib/beaconSession';
   import { meshSyncState, syncSingleAdoptedBeacon } from '../../lib/meshSync';
   import { backhaulWanted, go, session } from '../../lib/stores';
@@ -56,6 +58,13 @@
     )
   );
 
+  let signInIps = $derived(
+    isAgent
+      ? []
+      : visibleRouters.flatMap((n) =>
+          n.ip && !n.self && n.role !== 'controller' && n.online !== false && (!$beaconAuthStates[n.ip]?.authenticated || n.paired === 'no') ? [n.ip] : []
+        )
+  );
   let hasAdopted = $derived(
     meshRole === 'controller' && visibleRouters.some((n) => nodeKindOf(n.role, n.mode) === 'adopt')
   );
@@ -65,17 +74,17 @@
   }
 
   function isOutOfSync(n: MeshNode): boolean {
-    return outOfSync(n, gatewayRev, $meshSyncState.outOfSyncIps);
+    return n.paired !== 'no' && n.paired !== 'old' && outOfSync(n, gatewayRev, $meshSyncState.outOfSyncIps);
   }
 
   async function syncRowNow(n: MeshNode) {
     if (!n.ip || syncingIp) return;
+    if (!(await signInToAp(n.ip))) return;
     syncingIp = n.ip;
     try {
       const res = await syncSingleAdoptedBeacon(n.ip);
       if (!res.ok) {
-        toast(res.error || 'Open Manage to sign in to this beacon first, then click Sync Wi-Fi.', 'info');
-        openManage(n);
+        toast(res.error || tr('beaconsList.syncFailed', 'The Wi-Fi was not synced.'), 'error');
         return;
       }
       toast(tr('beaconsList.syncedWiFiTo', 'Synced Wi-Fi to {ip}', { ip: n.name || n.ip }), 'success');
@@ -102,6 +111,9 @@
         <button class="btn sm primary" type="button" onclick={() => go('hub-system', 'software')}>
           {tr('beaconsList.updateBeacons', 'Update Beacons ({beaconCount})', { beaconCount: $pendingUpdateSummary.beaconCount })}
         </button>
+      {/if}
+      {#if signInIps.length && !$session.readOnly}
+        <ApSignInButton ips={signInIps} onSignedIn={() => load(true)} />
       {/if}
       <button class="btn sm" type="button" disabled={refreshingNodes} onclick={() => load(true)}>
         <span class="spin-ic" class:spinning={refreshingNodes}><Icon name="i-refresh" size={14} /></span> {tr('common.refresh', 'Refresh')}

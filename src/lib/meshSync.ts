@@ -5,7 +5,8 @@ import { tr } from './i18n';
 import { LEAVE_NETWORK } from './leaveNetwork';
 import { DEFAULT_NETMASK, TIMEOUT_MS } from './defaults';
 import { get, writable } from 'svelte/store';
-import { autoAuthenticateBeacons, forgetBeaconTrust, getBeaconAuthState, getBeaconClient, signOutBeacon } from './beaconSession';
+import { autoAuthenticateBeacons, forgetBeaconTrust, getBeaconAuthState, getBeaconClient, pairSignedIn, signOutBeacon } from './beaconSession';
+import { isUnpaired, notePairing } from './meshPairing';
 import { checkBeaconIpConflict, computeProfileRev, inferMeshRadioBand, steeringFromUsteer, type JoinV3Ssid, type MeshSteering } from './meshCrypto';
 import { call, defaultUbusClient, UbusError, type UbusClient } from './ubus';
 import { radioIdsOf, waitForRadiosHealthy } from './wireless';
@@ -234,6 +235,13 @@ export async function syncSingleAdoptedBeacon(
     markBeaconOutOfSync(targetIp, undefined, err);
     return { ok: false, ip: targetIp, error: err };
   }
+  // The Wi-Fi passwords go only to a router that proved it belongs here.
+  await pairSignedIn([targetIp]);
+  if (isUnpaired(targetIp)) {
+    const err = tr('pairing.chip', 'Not paired');
+    markBeaconOutOfSync(targetIp, undefined, err);
+    return { ok: false, ip: targetIp, error: err };
+  }
   let gw: GatewayWifiProfile;
   try {
     gw = profile ?? (await readGatewayMainWifiProfile());
@@ -333,6 +341,7 @@ export async function syncAdoptedBeacons(opts?: {
     if (!nodes) {
       const res = await callChecked(MeshNodes, 'flux.mesh', 'nodes', { refresh: false }).catch(() => ({ nodes: [] }));
       nodes = res.nodes;
+      notePairing(res.nodes);
     }
 
     const adopted = (nodes || []).filter((n) => {

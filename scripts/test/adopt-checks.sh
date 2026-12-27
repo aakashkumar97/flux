@@ -29,6 +29,7 @@ AP_IP=$(A "ip -4 -o addr show dev eth0 | awk '{print \$4}' | cut -d/ -f1")
 for c in fx-gw fx-ap; do
   docker exec "$c" sh -c 'apk update >/dev/null 2>&1; apk add ucode-mod-digest >/dev/null 2>&1; mkdir -p /usr/libexec/rpcd'
   docker cp "$ROOT/openwrt/files-mesh/usr/libexec/rpcd/flux.mesh" "$c:/usr/libexec/rpcd/flux.mesh"
+  docker exec "$c" mkdir -p /usr/libexec/flux; docker cp "$ROOT/openwrt/files-mesh/usr/libexec/flux/mesh-pair.uc" "$c:/usr/libexec/flux/mesh-pair.uc"
   docker cp "$ROOT/openwrt/files-mesh/usr/share/rpcd/acl.d/flux-mesh-public.json" "$c:/usr/share/rpcd/acl.d/"
   docker cp "$ROOT/openwrt/files/usr/share/rpcd/acl.d/flux.json" "$c:/usr/share/rpcd/acl.d/"
   docker exec "$c" sh -c 'chmod +x /usr/libexec/rpcd/flux.mesh; touch /etc/config/flux; uci set flux.mesh=mesh; uci set flux.mesh.mesh_id=flux; uci set network.lan.netmask=255.255.255.0; uci commit'

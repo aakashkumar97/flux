@@ -864,6 +864,9 @@ _new_join_id() {
 	' 2>/dev/null
 }
 
+# Pairing keys (U-PAIR): see mesh-pair.uc. JSON goes in on stdin, so no key is ever on a command line.
+_pair() { ucode /usr/libexec/flux/mesh-pair.uc "$@" 2>/dev/null; }
+
 # Ask one router for its live mesh identity over its own /ubus with the NULL session (granted
 # only `flux.mesh identity` by acl.d/flux-mesh-public.json). Public data: the same fields mDNS
 # already broadcasts, so plain HTTP is acceptable when HTTPS is unavailable. No credentials.
@@ -886,16 +889,18 @@ _identity_one() {
 
 # Live identities of several routers in parallel -> JSON object { "<ip>": {role,mode,...} }.
 # Routers that do not answer (offline, older Flux without `identity`) are simply absent.
+# On the Gateway every router is asked to prove its pairing key; `paired` is yes | no | old | removed.
 _fetch_identities() {
-	local ips="$1" tmpdir ip
+	local ips="$1" tmpdir ip nonce out
 	[ -n "$ips" ] || { printf '{}'; return 0; }
 	tmpdir="$(mktemp -d /tmp/flux-ident.XXXXXX 2>/dev/null)" || { printf '{}'; return 0; }
+	nonce="$(_pair nonce)"
 	for ip in $ips; do
 		case "$ip" in ""|*[!0-9.]*) continue ;; esac
-		( _identity_one "$ip" > "$tmpdir/$ip" 2>/dev/null ) &
+		( _identity_one "$ip" "{\"nonce\":\"$nonce\",\"at\":\"$ip\"}" > "$tmpdir/$ip" 2>/dev/null ) &
 	done
 	wait
-	FLUX_IDENT_DIR="$tmpdir" ucode -e '
+	out="$(FLUX_IDENT_DIR="$tmpdir" ucode -e '
 		import { readfile, lsdir } from "fs";
 		let dir = getenv("FLUX_IDENT_DIR");
 		let out = {};
@@ -910,12 +915,20 @@ _fetch_identities() {
 			out[ip] = {
 				role: role, mode: "" + (d.mode || ""), mesh_id: "" + (d.mesh_id || ""),
 				name: "" + (d.name || ""), ver: "" + (d.ver || ""), rev: "" + (d.rev || ""),
-				backhaul: "" + (d.backhaul || ""), join_id: "" + (d.join_id || ""), joined: +(d.joined || 0)
+				backhaul: "" + (d.backhaul || ""), join_id: "" + (d.join_id || ""), joined: +(d.joined || 0),
+				pairing: !!d.pairing, kid: "" + (d.kid || ""), proof: "" + (d.proof || ""), https_key: "" + (d.https_key || "")
 			};
 		}
 		printf("%J", out);
-	' 2>/dev/null || printf '{}'
+	' 2>/dev/null)"
 	rm -rf "$tmpdir"
+	[ -n "$out" ] || out='{}'
+	if [ "$(uci -q get $CFG.mesh.role 2>/dev/null)" = "controller" ]; then
+		# Without the check nobody counts as paired: the answers are used, but none of them says "yes".
+		printf '{"nonce":"%s","idents":%s}' "$nonce" "$out" | _pair check || printf '%s' "$out"
+	else
+		printf '%s' "$out"
+	fi
 }
 
 # --- Ready to adopt (U-TD13, gateway side) ----------------------------------------------------
@@ -1284,7 +1297,10 @@ _set_state() {
 		[ -n "$(uci -q get flux.mesh.join_id 2>/dev/null)" ] || uci -q set flux.mesh.join_id="$(_new_join_id)"
 	fi
 	uci -q commit flux
+	[ "$role" = "agent" ] || _pair forget
 	_sync_umdns
+	# Internet status light: an Adopted AP follows its Gateway from now on (or no longer).
+	[ -x /etc/init.d/flux-netled ] && ( /etc/init.d/flux-netled reload ) >/dev/null 2>&1 </dev/null &
 }
 
 _ensure_umdns() {
@@ -1462,7 +1478,8 @@ _new_join_key() {
 
 # Join code for the key $1: this mesh and its Main LAN Wi-Fi, valid for 10 minutes. Prints nothing on failure.
 _join_code() {
-	local mesh_id wifi_json peers_json used_ips used_macs main_ip mask zonename timezone ntp_ready
+	local mesh_id wifi_json peers_json used_ips used_macs main_ip mask zonename timezone ntp_ready pair
+	pair="$(_pair new)"; [ -n "$pair" ] || return 1
 	mesh_id="$(uci -q get $CFG.mesh.mesh_id 2>/dev/null)"; [ -n "$mesh_id" ] || mesh_id="flux"
 	wifi_json="$(_main_wifi_json)"
 	peers_json="$(_collect_used_peers)"
@@ -1474,7 +1491,7 @@ _join_code() {
 	timezone="$(uci -q get system.@system[0].timezone 2>/dev/null || echo UTC)"
 	[ "$(uci -q get system.ntp.enable_server 2>/dev/null)" = "1" ] && ntp_ready=1 || ntp_ready=0
 
-	FLUX_KEY="$1" FLUX_MESH_ID="$mesh_id" FLUX_MAIN_IP="$main_ip" FLUX_MASK="$mask" \
+	FLUX_KEY="$1" FLUX_PAIR="$pair" FLUX_MESH_ID="$mesh_id" FLUX_MAIN_IP="$main_ip" FLUX_MASK="$mask" \
 	FLUX_ZN="$zonename" FLUX_TZ="$timezone" FLUX_NTP="$ntp_ready" FLUX_WIFI="$wifi_json" FLUX_USED="$used_ips" FLUX_USED_MACS="$used_macs" \
 	ucode -e '
 		import { sha256 } from "digest";
@@ -1513,7 +1530,8 @@ _join_code() {
 			used_macs: usedMacs,
 			ssids: type(w.ssids) == "array" ? w.ssids : [],
 			iat: time(),
-			nonce: rand_hex(8)
+			nonce: rand_hex(8),
+			pair: json(getenv("FLUX_PAIR"))
 		};
 		if (type(w.steering) == "object") payload.steering = w.steering;
 		let plain = sprintf("%J", payload);
@@ -1616,7 +1634,7 @@ case "$1" in
 {
   "info": {},
   "status": {},
-  "identity": { "ip": "", "join_id": "", "joined": 0 },
+  "identity": { "ip": "", "join_id": "", "joined": 0, "nonce": "", "at": "", "kid": "" },
   "check_gateway": {},
   "nodes": { "refresh": true },
   "new_join_code": {},
@@ -1630,6 +1648,8 @@ case "$1" in
   "save_snapshot": {},
   "remove_node": { "ip": "" },
   "ready_nodes": {},
+  "pair_node": { "ip": "", "session": "", "allow_http": false },
+  "set_pair_key": { "kid": "", "key": "" },
   "adopt": { "ip": "", "password": "", "mode": "", "allow_http": false },
   "sync_wifi": { "payload": {} },
   "apply": {}
@@ -1651,6 +1671,7 @@ EOF
 				json_add_boolean wnm "$(_wpad_has_wnm && echo 1 || echo 0)"
 				json_add_boolean monitor_join 1
 				json_add_boolean erase_on_leave 1
+				json_add_boolean pairing 1
 				# Wireless links between routers: the service and what it scans with (wifi-scripts brings it).
 				json_add_boolean backhaul_links "$([ -f /usr/libexec/flux/backhaul.uc ] && [ -f /usr/lib/ucode/nl80211.so ] && echo 1 || echo 0)"
 				json_add_boolean snapshot_available "$([ -d "$SNAP_DIR" ] && [ -f "$SNAP_DIR/wireless" ] && echo 1 || echo 0)"
@@ -1705,10 +1726,44 @@ EOF
 				json_add_string rev "$(uci -q get $CFG.mesh.profile_rev 2>/dev/null)"
 				json_add_string join_id "$(uci -q get $CFG.mesh.join_id 2>/dev/null)"
 				json_add_int joined "$(uci -q get $CFG.mesh.joined_at 2>/dev/null || echo 0)"
+				json_add_boolean pairing 1
+				i_light=""
+				# Internet status light: Adopted APs do the same as their Gateway (net-led.uc).
+				if [ "$i_role" = "controller" ]; then
+					i_light="$(uci -q get $CFG.netled.style 2>/dev/null)"
+					[ "$i_light" = "blink" ] || i_light="colour"
+					[ "$(uci -q get $CFG.netled.enabled 2>/dev/null)" = "0" ] && i_light="off"
+					json_add_string light "$i_light"
+				fi
 				# Optional membership question from an AP ("was I removed?"), answered only by a
 				# Gateway. Reveals solely whether this exact ip + random join id was removed.
 				q_in="$(cat)"
-				if [ "$i_role" = "controller" ] && [ -n "$q_in" ]; then
+				q_member=""; q_ans=""
+				q_nonce="$(jsonfilter -s "$q_in" -e '@.nonce' 2>/dev/null)"
+				case "$q_nonce" in *[!0-9a-f]*) q_nonce="" ;; esac
+				if [ "${#q_nonce}" = 32 ]; then
+					# The asker wants proof (U-PAIR). Every value is one of ours or checked by mesh-pair.uc.
+					q_at="$(jsonfilter -s "$q_in" -e '@.at' 2>/dev/null)"
+					q_kid="$(jsonfilter -s "$q_in" -e '@.kid' 2>/dev/null)"
+					case "$q_at" in *[!0-9.]*) q_at="" ;; esac
+					case "$q_kid" in *[!0-9a-f]*) q_kid="" ;; esac
+					q_ans="$(FLUX_A="$q_nonce $q_at" FLUX_KID="$q_kid" FLUX_R="$i_role" FLUX_M="$i_mode" FLUX_L="$i_light" \
+						FLUX_MID="$(uci -q get $CFG.mesh.mesh_id 2>/dev/null || echo flux)" \
+						FLUX_J="$(uci -q get $CFG.mesh.join_id 2>/dev/null)" ucode -e '
+						let a = split(getenv("FLUX_A"), " ");
+						print(sprintf("%J", { nonce: a[0], at: a[1], kid: getenv("FLUX_KID"), role: getenv("FLUX_R"),
+							mode: getenv("FLUX_M"), light: getenv("FLUX_L"), mesh_id: getenv("FLUX_MID"), join_id: getenv("FLUX_J") }));
+					' 2>/dev/null | _pair answer)"
+					q_kid="$(jsonfilter -s "$q_ans" -e '@.kid' 2>/dev/null)"
+					if [ -n "$q_kid" ]; then
+						json_add_string kid "$q_kid"
+						json_add_string proof "$(jsonfilter -s "$q_ans" -e '@.proof' 2>/dev/null)"
+						[ "$i_role" = "agent" ] && json_add_string https_key "$(jsonfilter -s "$q_ans" -e '@.https_key' 2>/dev/null)"
+						q_member="$(jsonfilter -s "$q_ans" -e '@.member' 2>/dev/null)"
+						[ -n "$q_member" ] && json_add_string member "$q_member"
+					fi
+				fi
+				if [ "$i_role" = "controller" ] && [ -n "$q_in" ] && [ -z "$q_member" ]; then
 					# jsonfilter (not json_load) so the identity object built above stays intact.
 					q_ip="$(jsonfilter -s "$q_in" -e '@.ip' 2>/dev/null)"
 					q_jid="$(jsonfilter -s "$q_in" -e '@.join_id' 2>/dev/null)"
@@ -1747,7 +1802,9 @@ EOF
 					case "$c_ip" in *[!0-9.]*) c_ip="" ;; esac
 					case "$c_jid" in *[!0-9a-f]*) c_jid="" ;; esac
 					case "$c_joined" in ""|*[!0-9]*) c_joined=0 ;; esac
-					c_out="$(_identity_one "$c_gw" "{\"ip\":\"$c_ip\",\"join_id\":\"$c_jid\",\"joined\":$c_joined}")"
+					# With a pairing key only an answer this Gateway signed counts; anything else is "unproven".
+					c_kid="$(_pair kid)"; c_nonce="$(_pair nonce)"
+					c_out="$(_identity_one "$c_gw" "{\"ip\":\"$c_ip\",\"join_id\":\"$c_jid\",\"joined\":$c_joined,\"nonce\":\"$c_nonce\",\"kid\":\"$c_kid\"}")"
 					c_state="$(printf '%s' "$c_out" | FLUX_MID="$(uci -q get $CFG.mesh.mesh_id 2>/dev/null || echo flux)" ucode -e '
 						import { stdin } from "fs";
 						let r = null;
@@ -1758,6 +1815,10 @@ EOF
 						if (d.role != "controller" || ("" + d.mesh_id) != getenv("FLUX_MID")) { print("gateway_left"); exit(0); }
 						print(d.member == "removed" ? "removed" : (d.member == "member" ? "member" : "unknown"));
 					' 2>/dev/null)"
+					if [ -n "$c_kid" ] && [ "${c_state:-unreachable}" != "unreachable" ]; then
+						c_reply="$(jsonfilter -s "$c_out" -e '@.result[1]' 2>/dev/null)"
+						printf '{"nonce":"%s","reply":%s}' "$c_nonce" "${c_reply:-null}" | _pair verify || c_state="unproven"
+					fi
 					json_add_string state "${c_state:-unreachable}"
 				fi
 				json_add_string gateway_ip "$c_gw"
@@ -2032,6 +2093,10 @@ EOF
 							let remAt = +(m.ts || legacyTs[ip] || 0);
 							let live = type(ident[ip]) == "object" ? ident[ip] : null;
 							if (live) {
+								// Joined again: it proves a new pairing key. One that could prove it but does not stays out,
+								// whatever join id it shows.
+								if (live.paired == "yes") { push(unblock, ip); continue; }
+								if (live.role != "standalone" && live.paired != "old") continue;
 								// Left the mesh: unblock so a later join is seen.
 								if (live.role == "standalone") { push(unblock, ip); continue; }
 								let sameMesh = !live.mesh_id || live.mesh_id == selfMeshId;
@@ -2109,7 +2174,7 @@ EOF
 					try { ident = json(getenv("IDENT_RAW") || "{}"); } catch (e) {}
 					if (type(ident) != "object") ident = {};
 					let liveOf = (ip) => (type(ident[ip]) == "object" ? ident[ip] : null);
-					let liveGone = (lv) => lv && (lv.role == "standalone" || (lv.mesh_id && lv.mesh_id != selfMeshId));
+					let liveGone = (lv) => lv && (lv.role == "standalone" || lv.paired == "removed" || (lv.mesh_id && lv.mesh_id != selfMeshId));
 
 					let cliData = {}; try { cliData = json(getenv("CLIENTS_RAW") || "{}"); } catch (e) {}
 					let macByIp = {};
@@ -2176,6 +2241,9 @@ EOF
 						for (let rip, _ in removedSet) delete peersCache[rip];
 					}
 
+					// Proof of membership (U-PAIR). A router that gives no live answer keeps what it proved last.
+					let pairedOf = (lv, ip) => selfRole == "controller" ? { paired: "" + ((lv ? lv.paired : peersCache[ip]?.paired) || "no") } : {};
+
 					// The address a router announced that is its own now: the one whose Flux answers, else one that
 					// answers a ping, else the last. The dead ones must not come back as offline routers.
 					let currentIp = (info) => {
@@ -2237,7 +2305,8 @@ EOF
 								profile_rev: txt.rev || "",
 								flux_version: txt.ver || "",
 								online: !!onlineSet[ip] || !!live,
-								self: false
+								self: false,
+								...pairedOf(live, ip)
 							};
 							nodes[length(nodes)] = rec;
 							if (selfRole == "controller" && rec.role != "controller") peersCache[ip] = rec;
@@ -2289,7 +2358,8 @@ EOF
 								profile_rev: "" + (live ? (live.rev || "") : (old.profile_rev || "")),
 								flux_version: "" + ((live && live.ver) || old.flux_version || ""),
 								online: !!onlineSet[ip] || !!live,
-								self: false
+								self: false,
+								...pairedOf(live, ip)
 							};
 							nodes[length(nodes)] = rec;
 							cachedIps[ip] = true;
@@ -2313,7 +2383,8 @@ EOF
 								profile_rev: "" + (live.rev || ""),
 								flux_version: "" + (live.ver || ""),
 								online: true,
-								self: false
+								self: false,
+								...pairedOf(live, ip)
 							};
 							nodes[length(nodes)] = rec;
 							peersCache[ip] = rec;
@@ -2460,6 +2531,13 @@ EOF
 					_guard_done
 					uci -q set flux.mesh=mesh
 					uci -q set flux.mesh.join_id="$join_id"
+					# The key in the join code proves membership from now on. A Gateway without pairing sends none.
+					_pair forget
+					printf '%s' "$dec" | ucode -e '
+						import { stdin } from "fs";
+						let p = json(stdin.read("all"))?.payload?.pair;
+						if (type(p) == "object") print(sprintf("%J", { kid: p.kid, key: p.key }));
+					' 2>/dev/null | _pair accept
 					# Joining this Gateway on purpose: drop any stale tombstone this router kept for it
 					# (left from an earlier role), or it would hide the Gateway if this router is ever promoted.
 					case "$main_ip" in ""|*[!0-9.]*) ;; *)
@@ -2616,6 +2694,10 @@ EOF
 				if [ -n "$target_ip" ]; then
 					# Record the node's current join id: only a NEW join id lifts this block later.
 					rm_ident="$(_fetch_identities "$target_ip")"
+					# Its pairing key stops counting: it cannot come back without joining again.
+					if ! _pair revoke "$target_ip"; then
+						json_init; json_add_boolean ok 0; json_add_string error "Could not withdraw the pairing key"; json_dump; exit 0
+					fi
 					mkdir -p /etc/flux 2>/dev/null; chmod 700 /etc/flux 2>/dev/null
 					FLUX_DEL_IP="$target_ip" FLUX_RM_IDENT="$rm_ident" FLUX_DEL_TS="$(date +%s 2>/dev/null || echo 0)" ucode -e '
 						import { readfile, writefile } from "fs";
@@ -2794,6 +2876,8 @@ $(_fetch_identities "$r_batch")"
 							a_tries=$((a_tries - 1))
 							if [ "$a_tries" -gt 0 ]; then sleep 2; else a_err="join_failed"; fi
 						done
+						# Let it prove its new pairing key right away.
+						[ -n "$a_err" ] || _fetch_identities "$a_ip" >/dev/null 2>&1
 					fi
 					# Sign out of that router.
 					FLUX_RPC_ARGS="$(FLUX_S="$a_sid" ucode -e 'print(sprintf("%J", { ubus_rpc_session: getenv("FLUX_S") }));' 2>/dev/null)"
@@ -2812,6 +2896,70 @@ $(_fetch_identities "$r_batch")"
 					json_add_string scheme "$a_scheme"
 				fi
 				json_dump
+				;;
+
+			pair_node)
+				# Gateway only: give an access point that joined before pairing existed (or whose key was lost)
+				# a key, over a session the person opened on it. The key never passes through the browser.
+				input="$(cat)"; json_load "$input" 2>/dev/null; unset input
+				json_get_var p_ip ip 2>/dev/null
+				json_get_var p_sid session 2>/dev/null
+				json_get_var p_http allow_http 2>/dev/null
+				p_err=""; p_scheme=""
+				case "$p_sid" in *[!0-9a-f]*) p_sid="" ;; esac
+				if [ "$(uci -q get $CFG.mesh.role 2>/dev/null)" != "controller" ]; then
+					p_err="not_gateway"
+				elif ! _lan_host_ok "$p_ip"; then
+					p_err="invalid_lan_ip"
+				elif [ "${#p_sid}" != 32 ]; then
+					p_err="sign_in"
+				else
+					for p_s in https http; do
+						p_r="$(_lan_rpc "$p_s" "$p_ip" flux.mesh identity)"
+						case "$p_r" in "0 "*) p_scheme="$p_s"; p_r="${p_r#0 }"; break ;; esac
+					done
+					p_mid="$(uci -q get $CFG.mesh.mesh_id 2>/dev/null)"; [ -n "$p_mid" ] || p_mid="flux"
+					if [ -z "$p_scheme" ]; then
+						p_err="unreachable"
+					elif [ "$p_scheme" = "http" ] && ! _truthy "$p_http"; then
+						p_err="https_unavailable"
+					elif [ "$(_jget "$p_r" role)" != "agent" ] || [ "$(_jget "$p_r" mesh_id)" != "$p_mid" ]; then
+						p_err="not_member"
+					elif ! _truthy "$(_jget "$p_r" pairing)"; then
+						p_err="needs_update"
+					fi
+				fi
+				if [ -z "$p_err" ]; then
+					export FLUX_RPC_SID="$p_sid" FLUX_RPC_ARGS
+					FLUX_RPC_ARGS="$(_pair new)"
+					p_r="$(_lan_rpc "$p_scheme" "$p_ip" flux.mesh set_pair_key)"
+					unset FLUX_RPC_SID FLUX_RPC_ARGS
+					case "$p_r" in
+						"0 "*) _truthy "$(_jget "${p_r#0 }" ok)" || p_err="refused" ;;
+						# It answered a moment ago: rpcd refuses an ended or read-only session without a ubus status.
+						*) p_err="sign_in" ;;
+					esac
+					# Paired only once it proves the key.
+					[ -n "$p_err" ] || case "$(_fetch_identities "$p_ip")" in *'"paired": "yes"'*) ;; *) p_err="not_proven" ;; esac
+				fi
+				unset p_sid
+				json_init
+				if [ -n "$p_err" ]; then json_add_boolean ok 0; json_add_string error "$p_err"; else json_add_boolean ok 1; fi
+				json_dump
+				;;
+
+			set_pair_key)
+				# On an access point, called by its Gateway with this router's own admin session (write ACL).
+				input="$(cat)"
+				s_ok=0
+				if [ "$(uci -q get $CFG.mesh.role 2>/dev/null)" = "agent" ] && printf '%s' "$input" | _pair accept; then
+					s_ok=1
+					if [ -z "$(uci -q get $CFG.mesh.join_id 2>/dev/null)" ]; then
+						uci -q set flux.mesh.join_id="$(_new_join_id)" && uci -q commit flux || s_ok=0
+					fi
+				fi
+				unset input
+				json_init; json_add_boolean ok "$s_ok"; json_dump
 				;;
 
 			apply)

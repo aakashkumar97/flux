@@ -5,7 +5,7 @@
 //  the same options and values on R1 and R2 (ieee80211r comes back at the end of its section). flux.mesh.roaming_pref records the explicit choice (by design).
 import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, uciGet, uciChanges, uciParse, waitFor } from './lib/router';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, clickIfShown, useGatewayPassword } from './lib/ui';
 
 // usteer restarts on every steering save/sync: its ubus object is briefly "Not found", so read {} and retry.
 const rt = (ip: string) => JSON.parse(sh(ip, 'ubus call usteer get_config 2>/dev/null || echo {}')) as Record<string, unknown>;
@@ -61,8 +61,7 @@ test('@mutate @s2r2 S2-R2 Band Steering + Seamless roaming off/on on the Gateway
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toContainText('Out of sync', { timeout: 60_000 });
   await row.getByRole('button', { name: 'Sync now' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await main(page).getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
   expect(await waitFor(() => uciGet(AP, 'usteer.@usteer[0].band_steering_threshold') === '0', 120_000, 3000), 'R2 uci follows').toBe(true);

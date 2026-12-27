@@ -49,6 +49,10 @@ export function featureAppsFor(adoptedAp: boolean): NotableApp[] {
   return adoptedAp ? FEATURE_APPS.filter((a) => !(a.screen && GATEWAY_ONLY_PAGES[a.screen])) : FEATURE_APPS;
 }
 
+/** Installed as a package, or already on the router in another way (feature id). */
+export const isAppInstalled = (a: NotableApp, names: Set<string>, featureIds: Set<string>): boolean =>
+  names.has(a.pkg) || featureIds.has(a.id);
+
 const NOTABLE_MAP: Record<string, NotableApp | undefined> = Object.fromEntries(
   FEATURE_APPS.flatMap((a) => [[a.pkg, a], [a.id, a]])
 );

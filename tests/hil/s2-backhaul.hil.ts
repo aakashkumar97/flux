@@ -6,7 +6,7 @@
 //  between parents and 2.4 GHz as the last resort are covered in the virtual lab (AUDIT/CHANGELOG_AUDIT.md, U-BH).
 import { test, expect, type Page } from '@playwright/test';
 import { sh, trySh, uciChanges, waitFor, ubus, GW, AP } from './lib/router';
-import { signIn, openRoute } from './lib/ui';
+import { signIn, openRoute, useGatewayPassword } from './lib/ui';
 
 interface Status {
   cable: boolean;
@@ -57,11 +57,8 @@ test('@mutate @bh1 BH1 Wireless Backhaul: set up, 90 s without the cable, remove
   test.setTimeout(900_000);
   await signIn(page, GW);
   await openRoute(page, 'devices');
-  await page.locator('.main').getByRole('button', { name: 'Sign in to all beacons' }).click();
-  const dlg = page.getByRole('dialog', { name: 'Sign in to all beacons' });
-  await dlg.getByLabel('Username').fill('root');
-  await dlg.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(dlg).toBeHidden({ timeout: 30_000 });
+  await page.locator('.main').getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
 
   let row = await openCard(page);
   await expect(row).toContainText('Network cable only');

@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GW, AP, sh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs, NTP_BEFORE, ntpOf } from './lib/router';
-import { signIn, openRoute, clickIfShown, pickTab } from './lib/ui';
+import { signIn, openRoute, pickTab, useGatewayPassword } from './lib/ui';
 import { PRE_ADOPT, packages, expectLeftAndRestored } from './lib/leave';
 import { uciFlat, diffFlat, printDiff } from './lib/diff';
 import { LAB_PW, clearPasswords, gatewayCodes, gatewayCodesWithPassword, joinOnAp, loginOk, setGatewayPassword } from './lib/join';
@@ -133,8 +133,7 @@ test('@mutate @j J3 Join code with password ("Automatically") -> Adopt: the AP t
     const row = page.locator('.main tr').filter({ hasText: AP });
     await expect(row).toContainText('Adopted AP', { timeout: 90_000 });
     await row.getByRole('button', { name: 'Manage' }).click();
-    await page.getByRole('button', { name: 'Use my Gateway password' }).click({ timeout: 30_000 });
-    await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+    expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
     await expect(page.locator('.main')).not.toContainText(/Sign in failed|password differs/i, { timeout: 30_000 });
     await expect(pickTab(page, 'Overview')).toBeVisible({ timeout: 30_000 });
 

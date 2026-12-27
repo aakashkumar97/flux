@@ -6,7 +6,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GW, AP, sh, shIn, trySh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs } from './lib/router';
-import { signIn, openRoute, keepChanges, clickIfShown } from './lib/ui';
+import { signIn, openRoute, keepChanges, clickIfShown, useGatewayPassword } from './lib/ui';
 import { probeWifi } from './lib/wifiClient';
 
 test.describe.configure({ mode: 'default' });
@@ -48,8 +48,7 @@ async function syncNow(page: Page) {
   await expect(row).toContainText(/In sync|Out of sync/, { timeout: 60_000 });
   if (!(await btn.count())) return; // already in sync
   await btn.click();
-  await clickIfShown(page.getByRole('button', { name: 'Use my Gateway password' }), 10_000);
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  await useGatewayPassword(page, 10_000);
   // Signed in, the AP page opens: Sync Wi-Fi pushes the Gateway profile (same flow as S2).
   await page.locator('.main').getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);

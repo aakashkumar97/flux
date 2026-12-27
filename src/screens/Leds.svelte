@@ -5,6 +5,7 @@
   import Modal from '../components/Modal.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import LedAddForm from '../components/leds/LedAddForm.svelte';
+  import InternetLight from '../components/leds/InternetLight.svelte';
   import LedCard from '../components/leds/LedCard.svelte';
   import {
     loadLeds,
@@ -41,6 +42,9 @@
   let error = $state('');
   let busy = $state(false);
   let deleteTarget = $state<LedCfg | null>(null);
+  /** The LEDs of the internet status light while it is on; null = off. Set by its card. */
+  let lightLeds = $state<string[] | null>(null);
+  let lightRev = $state(0);
 
   // New LED rule form
   let showAdd = $state(false);
@@ -116,6 +120,7 @@
     busy = true;
     try {
       await setAllLeds(on);
+      lightRev++;
       toast(on ? 'Status LEDs turned on' : 'Status LEDs turned off (Night mode)');
       await load();
     } catch {
@@ -215,7 +220,7 @@
   </div>
   {#if !$session.readOnly}
     <div class="u-flex u-gap-8 u-flex-wrap">
-      {#if leds.length}
+      {#if leds.length || lightLeds}
         <button class="btn" type="button" onclick={() => toggleAll(false)} disabled={busy}>{tr('leds.turnAllLedsOff', 'Turn all LEDs off')}</button>
         <button class="btn" type="button" onclick={() => toggleAll(true)} disabled={busy}>{tr('leds.turnLedsOn', 'Turn LEDs on')}</button>
       {/if}
@@ -241,6 +246,8 @@
     </div>
   </div>
 {:else}
+  <InternetLight {hwLeds} rules={leds} rev={lightRev} bind:inUse={lightLeds} />
+
   {#if showAdd && !$session.readOnly}
     <LedAddForm
       bind:draft
@@ -279,6 +286,7 @@
           bind:led={leds[i]!}
           bind:openModeMenu
           rowDirty={isLedDirty(led, origMap)}
+          taken={lightLeds?.includes(led.sysfs) ?? false}
           {sysfsChoices}
           {netDevices}
           {busy}
@@ -297,7 +305,8 @@
         what: 'Add, edit, or delete LED rules, triggers, netdev link/tx/rx modes & timer delays',
         luci: 'System → LED Configuration',
         config: '/etc/config/system'
-      }
+      },
+      { what: 'Internet status light (Flux only)', luci: '—', config: '/etc/config/flux' }
     ]}
   />
 {/if}

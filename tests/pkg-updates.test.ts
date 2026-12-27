@@ -2,17 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { get } from 'svelte/store';
 import { createMockRouter, ubusError } from './helpers/mockRouter';
 import {
-  autoCheckPkgUpdates,
   classifyPackage,
   listUpdates,
   parseSimulation,
   parseUpgradable,
-  pkgUpdateState,
   planBlocker,
-  recordPkgUpdates,
   releaseBehind,
   splitNameVersion,
   updatePackage,
@@ -20,7 +16,6 @@ import {
   withoutUpdated,
   type PkgUpdate
 } from '../src/lib/pkgUpdates';
-import { AUTO_UPDATE_INTERVAL_MS } from '../src/lib/update';
 
 const REAL = [
   'busybox-1.37.0-r8 x86_64 {feeds/base/utils/busybox} (GPL-2.0) [upgradable from: busybox-1.37.0-r6]',
@@ -289,21 +284,6 @@ test('updatePackage never runs apk for firmware parts, Flux packages or bad name
     const spoofed: PkgUpdate = { name: 'kmod-x', from: '1', to: '2', origin: 'feeds/packages/x', kind: 'addon' };
     assert.equal((await updatePackage(spoofed, known)).ok, false);
     assert.deepEqual(calls, []);
-  } finally {
-    router.restore();
-  }
-});
-
-test('the badge counts add-on updates and the auto check runs at most once per interval', async () => {
-  const { router, calls } = apkRouter();
-  try {
-    recordPkgUpdates([], Date.now() - AUTO_UPDATE_INTERVAL_MS - 1);
-    await autoCheckPkgUpdates();
-    assert.equal(get(pkgUpdateState).addons, 3); // luci-base, pbr, usteer
-    assert.equal(get(pkgUpdateState).firmware, 5);
-    const n = calls.length;
-    await autoCheckPkgUpdates();
-    assert.equal(calls.length, n, 'a fresh result is not checked again');
   } finally {
     router.restore();
   }

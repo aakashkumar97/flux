@@ -3,7 +3,6 @@
   import { tr } from '../lib/i18n';
   import { TIMEOUT_MS } from '../lib/defaults';
   import { pageMeta } from '../lib/stores';
-  import { onMount } from 'svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import AutoChannelPanel from '../components/wireless/AutoChannelPanel.svelte';
   import { channelWeight, overlapShare, sameBlock, type PickBand } from '../lib/channelPick';
@@ -26,7 +25,7 @@
 
   let radios = $state<WifiRadio[]>([]);
   let neighbors = $state<Neighbor[]>([]);
-  let scanning = $state(false);
+  let scanning = $state(true); // the first scan starts when the card above has loaded
   let error = $state('');
   let selBand = $state('24');
 
@@ -66,7 +65,6 @@
       scanning = false;
     }
   }
-  onMount(scan);
 
   let activeRadio = $derived(radios.find((r) => r.band === selBand) ?? radios[0]);
   let bandNeighbors = $derived(neighbors.filter((n) => n.band === selBand));
@@ -128,7 +126,7 @@
   <button class="btn primary" onclick={scan} disabled={scanning}>{scanning ? tr('common.scanning', 'Scanning…') : tr('common.rescan', 'Rescan')}</button>
 </div>
 
-<AutoChannelPanel onChanged={scan} />
+<AutoChannelPanel onChanged={scan} onReady={scan} />
 
 {#if error}
   <div class="panel"><div class="panel-b u-c-crit-text">{error}</div></div>

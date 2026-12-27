@@ -5,7 +5,7 @@
 //  Everything is put back: wireless, flux and crontab byte-exact.
 import { test, expect, type Page } from '@playwright/test';
 import { sh, trySh, uciGet, uciChanges, waitFor, GW, AP } from './lib/router';
-import { signIn, openRoute, keepChanges, toasts } from './lib/ui';
+import { signIn, openRoute, keepChanges, toasts, useGatewayPassword } from './lib/ui';
 import { apBssidOf, uplinkOf } from './lib/dut';
 
 const HELPER = '/usr/libexec/flux/auto-channel.uc';
@@ -90,11 +90,8 @@ test('@mutate @ac1 AC1 Automatic channel: UI to both routers, measuring, suggest
   const uplink = uplinkOf(GW);
   await signIn(page, GW);
   await openRoute(page, 'devices');
-  await main(page).getByRole('button', { name: 'Sign in to all beacons' }).click();
-  const dlg = page.getByRole('dialog', { name: 'Sign in to all beacons' });
-  await dlg.getByLabel('Username').fill('root');
-  await dlg.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(dlg).toBeHidden({ timeout: 30_000 });
+  await main(page).getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
   await openRoute(page, 'channels');
 
   // 1. The choice reaches both routers.

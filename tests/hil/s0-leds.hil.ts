@@ -24,6 +24,7 @@ test.afterAll(() => {
     console.log('A3 afterAll: restoring system');
     sh(DUT, `uci import system <<'EOF'\n${sys0}\nEOF\nuci commit system; /etc/init.d/led restart; true`);
   }
+  if (sh(DUT, '[ -e /tmp/flux-netled.json ] && echo y; true') === 'y') return void sh(DUT, '/etc/init.d/flux-netled restart'); // it sets the LED
   const [t, b] = state0.split(' ');
   sh(DUT, `echo ${t} > '/sys/class/leds/${LED}/trigger'; echo ${b} > '/sys/class/leds/${LED}/brightness'; true`);
 });
@@ -57,6 +58,8 @@ test(`@mutate @a3 ${rowId('A3')} LED rule: Blink 100/900 on green:status → ker
   await expect(page.locator('.toast').filter({ hasText: 'Removed LED rule "HIL blink"' }).first()).toBeVisible({ timeout: 60_000 });
   expect(await waitFor(() => uciChanges(DUT) === '', 30_000)).toBe(true);
   expect(sh(DUT, 'uci export system'), 'system byte-exact').toBe(sys0);
-  expect(await waitFor(() => trig() !== 'timer', 30_000), `kernel left the timer trigger (now ${trig()})`).toBe(true);
+  // The internet status light may use this LED again now, and that blinks too (1000 ms): only the rule's own rhythm must go.
+  const rhythm = () => sh(DUT, `cat '/sys/class/leds/${LED}/delay_on' '/sys/class/leds/${LED}/delay_off' 2>/dev/null; true`).replace('\n', '/');
+  expect(await waitFor(() => trig() !== 'timer' || rhythm() !== '100/900', 30_000), `the rule's blinking stopped (now ${trig()} ${rhythm()})`).toBe(true);
   console.log(`A3 LED before: ${state0}; after delete: ${trig()} ${sh(DUT, `cat '/sys/class/leds/${LED}/brightness'`)}`);
 });

@@ -236,8 +236,7 @@ test('Responsive mobile layout, status chips, and QoL polish across app.css and 
 
   const chSrc = readSource('src/screens/ConfigHealth.svelte');
   assert.match(chSrc, /Fix All/);
-  assert.match(chSrc, /Sign In All/);
-  assert.match(chSrc, /Sign in failed/);
+  assert.match(chSrc, /signInToAps/);
   assert.match(chSrc, /← Back to \{originBeaconName\}/);
 
   // Dark-mode subtle icon square backgrounds, fixed notif popover footer, smooth Traffic graph, and hub-cnt fill
@@ -261,9 +260,9 @@ test('Responsive mobile layout, status chips, and QoL polish across app.css and 
   assert.match(topSrc, /Open Software Updates/);
   assert.match(topSrc, /Open Config Health/);
   assert.match(topSrc, /Fleet Updates/);
-  // U-PKG-UPDATES: the badge also counts add-on package updates waiting on this router.
-  assert.match(sidebarSrc, /item\.id === 'hub-system' && \$pendingUpdateSummary\.totalCount \+ \$pkgUpdateState\.addons > 0/);
-  assert.match(read('src/screens/Hub.svelte'), /hubId === 'hub-system' && t\.id === 'software' && \$pendingUpdateSummary\.totalCount \+ \$pkgUpdateState\.addons > 0/);
+  // U-UPD-COUNT: the counters show Flux updates only, not add-on packages with a newer version (user 2026-12-27).
+  assert.match(sidebarSrc, /item\.id === 'hub-system' && \$pendingUpdateSummary\.totalCount > 0/);
+  assert.match(read('src/screens/Hub.svelte'), /hubId === 'hub-system' && t\.id === 'software' && \$pendingUpdateSummary\.totalCount > 0/);
   assert.match(beaconsSrc, /Update Beacons \(/);
   // Update chips come from the per-router update map, passed explicitly into the Status column.
   assert.match(beaconsSrc, /updates: updateByIp/);
@@ -276,7 +275,7 @@ test('Responsive mobile layout, status chips, and QoL polish across app.css and 
   assert.match(swPageSrc, /Uncheck all/);
   assert.match(swPageSrc, /Check all/);
   assert.match(swPageSrc, /Update Gateway only/);
-  assert.match(swPageSrc, /Skip these (?:&amp;|&) update the rest/);
+  assert.match(swPageSrc, /Skip these and update the rest/);
   assert.match(tmSrc, /dt < 0\.35/);
   assert.match(tmSrc, /hasDrawnInitial = hasData/);
 

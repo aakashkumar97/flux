@@ -438,7 +438,7 @@ export async function exchangeWithAdoptedAps(
       out.push({
         ...row,
         signIn: true,
-        error: tr('wifisched.apSignIn', 'Sign in to this access point on the Beacons page first.')
+        error: tr('apSignIn.first', 'Sign in to this access point first.')
       });
       continue;
     }

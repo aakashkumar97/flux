@@ -4,14 +4,15 @@
   import type { FleetBeaconNode } from '../../lib/fleet';
   import { nodeNameOf } from '../../lib/nodeNames';
   import { session } from '../../lib/stores';
+  import ApSignInButton from '../ApSignInButton.svelte';
   import LimitsNote from '../LimitsNote.svelte';
 
   interface Props {
     nodes: FleetBeaconNode[];
     busy: boolean;
-    onSignIn: (ip: string) => void;
+    onSignedIn: () => unknown;
   }
-  let { nodes, busy, onSignIn }: Props = $props();
+  let { nodes, busy, onSignedIn }: Props = $props();
 </script>
 
 {#if nodes.length}
@@ -24,23 +25,14 @@
       )}
       {#snippet action()}
         {#if !$session.readOnly}
-          <span class="pc-signins">
-            {#each nodes as n (n.ip)}
-              <button class="btn sm" type="button" onclick={() => onSignIn(n.ip)} disabled={busy}>
-                {tr('parentalControls.signInTo2', 'Sign in to {v}', { v: $nodeNameOf(n.ip, n.name) })}
-              </button>
-            {/each}
-          </span>
+          <ApSignInButton
+            ips={nodes.map((n) => n.ip)}
+            name={nodes.length === 1 && nodes[0] ? $nodeNameOf(nodes[0].ip, nodes[0].name) : ''}
+            disabled={busy}
+            {onSignedIn}
+          />
         {/if}
       {/snippet}
     </LimitsNote>
   </div>
 {/if}
-
-<style>
-  .pc-signins {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-</style>

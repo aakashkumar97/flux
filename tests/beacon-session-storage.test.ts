@@ -89,5 +89,5 @@ test('storage that refuses writes, or no storage at all, never throws', async ()
     Object.assign(globalThis, { sessionStorage: fakeStorage });
   }
   // Not signed in to the Gateway in this tab: there is no password to reuse.
-  await assert.rejects(() => bs.signInBeaconWithGatewayPassword('192.168.1.2'));
+  await assert.rejects(() => bs.signInBeacon('192.168.1.2', 'root', 'x'));
 });
