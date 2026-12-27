@@ -11,7 +11,7 @@ import {
   runFleetConfigAudit,
   type RouterRawSnapshot
 } from '../src/lib/audit';
-import { isBeaconTrusted, resetAllBeaconSessions, signInBeacon, signInBeaconWithGatewayPassword, signOutBeacon } from '../src/lib/beaconSession';
+import { isBeaconTrusted, resetAllBeaconSessions, signInBeacon, signOutBeacon } from '../src/lib/beaconSession';
 import {
   clearBeaconOutOfSync,
   meshSyncState,
@@ -378,7 +378,7 @@ test('removeBeaconFromNetwork removes beacon, triggers leave w/ safe snapshot re
     assert.match(outOffline.message, /did not leave the mesh/);
 
     // Once confirmed (explicit "use my Gateway password"), the Gateway login signs it in for a clean leave.
-    await signInBeaconWithGatewayPassword('192.168.1.2');
+    await signInBeacon('192.168.1.2', 'root', 'secret');
     await signOutBeacon('192.168.1.2');
     leaveParams = null;
     removedIp = '';
@@ -671,9 +671,9 @@ test('removal trusts the beacon\'s own status when a restore cut the leave reply
   assert.equal(await waitForStandalone(down, 5, 1), false);
 });
 
-test('HW-6 Remove modal: needs-sign-in opens Manage, drop-only is explicit and skips the restore', () => {
+test('HW-6 Remove modal: needs-sign-in opens the sign-in window and comes back, drop-only is explicit and skips the restore', () => {
   const m = readFileSync(join(process.cwd(), 'src/components/beacons/BeaconsRemoveModal.svelte'), 'utf8');
-  assert.match(m, /if \(res\.needsSignIn\) \{[\s\S]*?managedBeacon = managedFromNode\(removeTarget, removeTarget\.ip\)/);
+  assert.match(m, /if \(res\.needsSignIn\) \{[\s\S]*?signInToAp\([^\n]*openRemoveModal\(target\)/);
   assert.match(m, /dropOnly: removeDropOnly/);
   assert.match(m, /restoreSnapshot: removeRestoreSnapshot && !removeDropOnly/);
   assert.match(m, /online: removeTarget\.online/);

@@ -3,9 +3,11 @@
 # Scoped strictly to admin group "flux" in /usr/share/rpcd/acl.d/flux.json.
 # Enforces dotted-quad IPv4 validation, LAN-subnet SSRF checks against
 # network.interface dump, HTTPS-first transport, and zero credential storage.
+# On the mesh Gateway `call` sends nothing before the access point proved its pairing key, and then talks only to
+# the HTTPS key named in that proof (S-12). allow_unproven: the person signs in to a router shown as Not paired.
 
 if [ "$1" = "list" ]; then
-	printf '{"probe":{"ip":""},"call":{"ip":"","body":{},"scheme":"","timeout_ms":10000,"allow_http":false}}\n'
+	printf '{"probe":{"ip":""},"call":{"ip":"","body":{},"scheme":"","timeout_ms":10000,"allow_http":false,"allow_unproven":false}}\n'
 	exit 0
 fi
 
@@ -146,6 +148,9 @@ let reqPath = getenv("FLUX_AP_REQ") || "/tmp/flux-ap-req.json";
 let resPath = getenv("FLUX_AP_RES") || "/tmp/flux-ap-res.json";
 let hasCurl = getenv("FLUX_HAS_CURL") == "1";
 
+// SHA-256 of the HTTPS key this connection must have; "" = not checked.
+let pin = "";
+
 function sendViaScheme(scheme) {
 	let url = sprintf("%s://%s/ubus", scheme, targetIp);
 	let timeoutSec = max(1, +sprintf("%d", (timeoutMs + 999) / 1000));
@@ -158,18 +163,20 @@ function sendViaScheme(scheme) {
 		let status = 0;
 
 		if (hasCurl) {
-			let cmd = "/usr/bin/curl -sS -k --connect-timeout 3 -m " + timeoutSec
+			let cmd = "/usr/bin/curl -sS -k " + (pin ? "--pinnedpubkey '\''sha256//" + pin + "'\'' " : "") + "--connect-timeout 3 -m " + timeoutSec
 				+ " -X POST -H '\''Content-Type: application/json'\'' -H '\''Accept: application/json'\''"
 				+ " --data-binary '\''@" + reqPath + "'\'' -o '\''" + resPath + "'\'' -w '\''%{http_code}'\'' '\''" + url + "'\'' </dev/null 2>/dev/null";
 			let cp = popen(cmd, "r");
 			let codeStr = cp ? trim(cp.read("all") || "") : "";
-			if (cp) cp.close();
+			let rc = cp ? cp.close() : 1;
 			status = +codeStr || 0;
 			text = readfile(resPath) || "";
 			if (status == 0) {
 				unlink(reqPath);
 				unlink(resPath);
-				return { ok: false, status: 0, error: scheme == "https" ? "HTTPS unreachable" : "Beacon unreachable" };
+				// 90: another HTTPS key; 7 and 35: no HTTPS there (any more). Nothing was sent in all three.
+				return { ok: false, status: 0, ask_again: rc == 90 || rc == 7 || rc == 35, other_key: rc == 90,
+					error: scheme == "https" ? "HTTPS unreachable" : "Beacon unreachable" };
 			}
 		} else {
 			let noCert = scheme == "https" ? "--no-check-certificate " : "";
@@ -210,6 +217,43 @@ function sendViaScheme(scheme) {
 // unauthenticated null-session `list`, so it may test HTTP; `call` needs an explicit per-beacon
 // opt-in (allow_http) from the UI before falling back to, or pinning, plain HTTP.
 let allowHttp = method == "probe" || args.allow_http === true;
+
+function pairing(fresh) {
+	let p = popen("ucode /usr/libexec/flux/mesh-pair.uc pin " + targetIp + (fresh ? " fresh" : "") + " </dev/null 2>/dev/null", "r");
+	let r = null;
+	try { r = json(p.read("all")); } catch (e) {}
+	if (p) p.close();
+	return r?.proven && (r.pin == "" || match(r.pin, /^[A-Za-z0-9+\/]{43}=$/)) ? r : null;
+}
+function unproven() {
+	out({ ok: false, unproven: true, error: "This router did not prove that it is your access point, so nothing was sent to it. If you reset it or changed its certificate yourself, wait until Beacons shows it as Not paired and sign in there." });
+}
+
+if (method == "call" && cursor().get("flux", "mesh", "role") == "controller") {
+	let mayGuess = args.allow_unproven === true;
+	let p = mayGuess ? null : pairing(false);
+	if (!p && !mayGuess) unproven();
+	if (p?.pin) {
+		if (!hasCurl) out({ ok: false, error: "The Gateway needs the curl package to check its access points. Install it under Software." });
+		pin = p.pin;
+		let res = sendViaScheme("https");
+		if (res.ask_again) {
+			// A new certificate, or HTTPS was switched off: only a fresh proof can say so.
+			let was = pin;
+			p = pairing(true);
+			if (!p && res.other_key) unproven();
+			pin = p ? p.pin : was;
+			if (pin && pin != was) res = sendViaScheme("https");
+		}
+		if (pin) {
+			if (res.other_key) unproven();
+			delete res.ask_again;
+			delete res.other_key;
+			out(res);
+		}
+	}
+}
+
 let schemes = prefScheme == "http" ? ["http"] : (prefScheme == "https" ? ["https"] : ["https", "http"]);
 if (!allowHttp) schemes = filter(schemes, (sch) => sch != "http");
 if (!length(schemes)) schemes = ["https"]; // HTTP was pinned but not allowed: try HTTPS instead

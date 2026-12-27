@@ -11,6 +11,7 @@
   import ConfirmApply from './ConfirmApply.svelte';
   import UnsavedModal from './UnsavedModal.svelte';
   import ChangesBar from './ChangesBar.svelte';
+  import { signInRequest } from '../lib/apSignIn';
   import ReloginModal from './ReloginModal.svelte';
   import AskHost from './AskHost.svelte';
   import RebootWait from './RebootWait.svelte';
@@ -27,7 +28,6 @@
   import { plugins, loadPlugins } from '../lib/plugins';
   import { probeCapabilities } from '../lib/capabilities';
   import { startAutoUpdateLoop } from '../lib/update';
-  import { autoCheckPkgUpdates } from '../lib/pkgUpdates';
   import { runFleetConfigAudit } from '../lib/audit';
   import { confirmState, startRollbackConfirm } from '../lib/confirm';
   import { ensureRouterClockSynced } from '../lib/timeSync';
@@ -93,8 +93,6 @@
     // requests on the router's single rpcd.
     deferredStart = whenSettled(() => {
       stopAutoUpdate = startAutoUpdateLoop();
-      // At most once per 12 h, like the Flux check; this router only (APs are checked on request).
-      if (!$session.readOnly) void autoCheckPkgUpdates();
       // Detect only: never change the router clock without an explicit user action.
       void ensureRouterClockSynced({ readOnly: Boolean($session.readOnly), detectOnly: true }).then((res) => {
         if (res.status === 'needs_sync' || res.status === 'clock_suspect') toast(res.message, 'warning');
@@ -176,6 +174,7 @@
     wan: () => import('../screens/Wan.svelte'),
     ddns: () => import('../screens/Ddns.svelte'),
     qos: () => import('../screens/Qos.svelte'),
+    steering: () => import('../screens/Steering.svelte'),
     dualwan: () => import('../screens/DualWan.svelte'),
     upnp: () => import('../screens/Upnp.svelte'),
     usb: () => import('../screens/UsbApps.svelte'),
@@ -221,6 +220,19 @@
   });
   let screenLoader = $derived(loaders[$route]);
   let activePlugin = $derived($plugins.find((p) => p.id === $route) || null);
+
+  // The access point sign-in window: loaded when first needed, because most visits never open it.
+  let SignInWindow = $state<typeof import('./ApSignInWindow.svelte').default>();
+  $effect(() => {
+    if (!$signInRequest || SignInWindow) return;
+    import('./ApSignInWindow.svelte').then(
+      (m) => (SignInWindow = m.default),
+      () => {
+        toast(tr('apSignIn.loadFailed', 'Could not open the sign-in window. Reload the page.'), 'error');
+        $signInRequest?.finish('cancel');
+      }
+    );
+  });
 </script>
 
 <!-- While a change awaits Keep/Revert the page behind the dialog is inert: no clicks, no keyboard
@@ -280,5 +292,6 @@
 <ConfirmApply />
 <UnsavedModal />
 <AskHost />
+{#if SignInWindow}<SignInWindow />{/if}
 <ReloginModal />
 <RebootWait />

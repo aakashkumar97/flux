@@ -4,7 +4,7 @@
 // Needs R1 = Gateway, R2 = Adopted AP. Run: npm run hil -- --project=desktop --grep @mroam
 import { test, expect, type Page } from '@playwright/test';
 import { AP, GW, sh, shIn, uciChanges, uciGet, waitFor } from './lib/router';
-import { clickIfShown, keepChanges, openRoute, signIn, toasts } from './lib/ui';
+import { clickIfShown, keepChanges, openRoute, signIn, toasts, useGatewayPassword } from './lib/ui';
 
 const main = (page: Page) => page.locator('.main');
 /** Before an action: the previous step's toasts are gone and the control is free (no save running). */
@@ -32,8 +32,7 @@ async function trustAndSyncR2(page: Page) {
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toContainText('Out of sync', { timeout: 60_000 });
   await row.getByRole('button', { name: 'Sync now' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await main(page).getByRole('button', { name: 'Sync Wi-Fi' }).click({ timeout: 30_000 });
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
   console.log('MR1 R2 confirmed in this tab and synced from Beacons (first change only)');

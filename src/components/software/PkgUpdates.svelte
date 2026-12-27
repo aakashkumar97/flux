@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { signInToAp } from '../../lib/apSignIn';
   // Package updates for the Gateway and each Adopted / Monitored AP (U-PKG-UPDATES).
   // Add-ons update one at a time after a dry run; firmware parts are only listed.
   import { onMount } from 'svelte';
@@ -6,12 +7,11 @@
   import { toast } from '../../lib/toast';
   import { errorText } from '../../lib/errors';
   import { defaultUbusClient, type UbusClient } from '../../lib/ubus';
-  import { beaconAuthStates, getBeaconAuthState, getBeaconClient } from '../../lib/beaconSession';
+  import { getBeaconClient } from '../../lib/beaconSession';
   import { meshTargets, type MeshTarget } from '../../lib/meshTargets';
   import { checkOpenWrtRelease } from '../../lib/firmware';
   import {
     listUpdates,
-    recordPkgUpdates,
     releaseBehind,
     routerRelease,
     updatePackages,
@@ -21,7 +21,6 @@
   } from '../../lib/pkgUpdates';
   import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
-  import ApLoginForm from '../apDetail/ApLoginForm.svelte';
   import PkgUpdateList from './PkgUpdateList.svelte';
 
   interface Props {
@@ -40,13 +39,10 @@
   let step = $state('');
   let outcomes = $state<Record<string, UpdateOutcome>>({});
   let pending = $state<PkgUpdate[]>([]);
-  let signingIn = $state(false);
-  let loginUser = $state('root');
   let release = $state<{ running: string; latest: string } | null>(null);
   let releaseErr = $state('');
 
   const picked = $derived(targets.find((t) => t.ip === target));
-  const auth = $derived($beaconAuthStates[target] ?? getBeaconAuthState(target));
   const addons = $derived((items ?? []).filter((p) => p.kind === 'addon'));
   const firmware = $derived((items ?? []).filter((p) => p.kind === 'firmware'));
   const confirmVars = $derived({
@@ -74,14 +70,10 @@
     outcomes = {};
     problem = loadErr = releaseErr = '';
     release = null;
-    signingIn = false;
   }
 
   async function check() {
-    if (target && !getBeaconAuthState(target).authenticated) {
-      signingIn = true;
-      return;
-    }
+    if (target && !(await signInToAp(target))) return;
     checking = true;
     loadErr = '';
     outcomes = {};
@@ -89,7 +81,6 @@
       const l = await listUpdates(clientFor());
       items = l.items;
       problem = l.problem;
-      if (!target) recordPkgUpdates(l.items);
     } catch (e) {
       loadErr = errorText(e, tr('pkgup.listFailedShort', 'Could not read the available updates.'));
     } finally {
@@ -110,7 +101,6 @@
         step = tr('pkgup.step', 'Updating {n} of {total}…', { n: Math.min(n + 1, list.length), total: list.length });
       });
       items = withoutUpdated(known, done);
-      if (!target) recordPkgUpdates(items);
       const ok = done.filter((o) => o.ok).length;
       toast(
         ok === done.length
@@ -168,20 +158,6 @@
           {/each}
         </select>
       </div>
-    {/if}
-
-    {#if signingIn && picked}
-      <ApLoginForm
-        beacon={{ ip: picked.ip }}
-        beaconLabel={picked.name}
-        {auth}
-        bind:loginUser
-        onClose={() => (signingIn = false)}
-        onSignedIn={async () => {
-          signingIn = false;
-          await check();
-        }}
-      />
     {/if}
 
     {#if updating}

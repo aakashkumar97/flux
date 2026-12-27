@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mayReceive } from '../../lib/beaconSession';
   // Per-SSID Wi-Fi quiet-hours schedules (U-TD5B): list + editor. Skips client/mesh backhaul interfaces.
   // Guard (TO_DO 5): scheduling a LAN SSID off needs an explicit confirm, because the admin may be
   // managing the router over it. `client` picks the router (this one, or a Monitored AP); on the
@@ -74,7 +75,9 @@
   async function syncAps(dryRun: boolean): Promise<void> {
     apChecking = true;
     try {
-      apRows = await mirrorToAdoptedAps(adopted, { dryRun, gwClient: client });
+      // Someone may have signed in since the page read the list.
+      const now = adopted.map((t) => ({ ...t, signedIn: mayReceive(t.ip) }));
+      apRows = await mirrorToAdoptedAps(now, { dryRun, gwClient: client });
       if (!dryRun && apRows.some((r) => !r.ok)) {
         toast(tr('wifisched.apsSomeFailed', 'Saved here, but some access points were not updated.'), 'warning');
       }
@@ -247,6 +250,7 @@
         checking={apChecking}
         {busy}
         {readOnly}
+        onSignedIn={() => syncAps(true)}
         onUpdate={async () => {
           await syncAps(false);
           await syncAps(true);

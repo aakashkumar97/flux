@@ -3,7 +3,8 @@
   import { tr } from '../lib/i18n';
   import ApDetailHeader from './apDetail/ApDetailHeader.svelte';
   import ApOverviewTab from './apDetail/ApOverviewTab.svelte';
-  import ApLoginForm from './apDetail/ApLoginForm.svelte';
+  import ApSignInForm from './ApSignInForm.svelte';
+  import { describeTargets } from '../lib/apSignIn';
   import ApWifiTab from './apDetail/ApWifiTab.svelte';
   import ApModeSwitch from './apDetail/ApModeSwitch.svelte';
   import ApSoftwareTab from './apDetail/ApSoftwareTab.svelte';
@@ -31,11 +32,8 @@
     gatewayIp?: string;
     gatewayProfileRev?: string;
     onClose: () => void;
-    /** Label of the back button: "Back" when it returns to the page that asked for a sign-in. */
-    backLabel?: string;
     onRefreshBeacons?: () => void | Promise<void>;
     onOpenHealth?: ((ip: string) => void) | null;
-    onAuthSuccess?: ((ip: string) => void) | null;
     onRemoveBeacon?: (() => void) | null;
   }
 
@@ -44,10 +42,8 @@
     gatewayIp = '',
     gatewayProfileRev = '',
     onClose,
-    backLabel = 'Beacons',
     onRefreshBeacons = () => {},
     onOpenHealth = null,
-    onAuthSuccess = null,
     onRemoveBeacon = null
   }: Props = $props();
 
@@ -59,7 +55,6 @@
   function onAdopted() {
     tab = tabForMode(tab, false);
   }
-  let loginUser = $state('root');
 
   let loadingOverview = $state(false);
   let board = $state<BoardInfo | null>(null);
@@ -72,10 +67,11 @@
 
   /** After a successful sign-in on the login form. */
   async function onSignedIn() {
-    onAuthSuccess?.(beacon.ip);
     await loadTabData(tab);
   }
 
+  // Own derived: the list poll replaces `beacon`, which must not restart the form while someone types.
+  const signInIp = $derived(beacon.ip);
   let syncingWifi = $state(false);
 
   function client() {
@@ -190,11 +186,16 @@
 </script>
 
 <div class="panel u-mb-18">
-  <ApDetailHeader {client} {beacon} {beaconLabel} {isMonitored} {isOutOfSync} {auth} {backLabel} {syncingWifi} luciHref={luciUrl()} {onClose} {doSyncWifi} {onRemoveBeacon} />
+  <ApDetailHeader {client} {beacon} {beaconLabel} {isMonitored} {isOutOfSync} {auth} {syncingWifi} luciHref={luciUrl()} {onClose} {doSyncWifi} {onRemoveBeacon} />
 
   {#if !auth.authenticated}
     {#key beacon.ip}
-      <ApLoginForm {beacon} {beaconLabel} {auth} bind:loginUser {onClose} {onSignedIn} />
+      <div class="panel-b ap-signin">
+        <h3>{tr('apSignIn.label', 'Sign in to {name}', { name: beaconLabel })}</h3>
+        {#await describeTargets([signInIp]) then targets}
+          <ApSignInForm {targets} onDone={onSignedIn} onCancel={onClose} />
+        {/await}
+      </div>
     {/key}
   {:else}
     <div class="panel-b ap-body u-pt-12">
@@ -238,7 +239,7 @@
         <ApSoftwareTab {client} {beaconLabel} {board} {isMonitored} {gatewayIp} {reloadToken} />
 
       {:else if tab === 'admin'}
-        <ApAdminTab {client} {beacon} {beaconLabel} {syncBackAfterMutation} {loginUser} {reloadToken} />
+        <ApAdminTab {client} {beacon} {beaconLabel} {syncBackAfterMutation} loginUser={auth.username || 'root'} {reloadToken} />
 
       {:else if tab === 'diag'}
         <ApDiagTab {client} {gatewayIp} {reloadToken} />
@@ -260,6 +261,15 @@
 <ApModeSwitch bind:this={modeSwitch} {client} bind:beacon {beaconLabel} {isMonitored} {gatewayIp} {syncBackAfterMutation} {onAdopted} />
 
 <style>
+  .ap-signin {
+    max-width: 460px;
+    margin: 8px auto;
+  }
+  .ap-signin h3 {
+    margin: 0 0 16px;
+    font-size: 17.5px;
+    text-align: center;
+  }
   /* This column is narrow beside the beacon list (tablets, small laptops), so rows follow its own
      width, not the screen's: label over control, as .form-row does on phones. */
   .ap-body {

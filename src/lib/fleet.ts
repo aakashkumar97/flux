@@ -3,7 +3,8 @@
 // Tier 2: One batched `flux.ap` JSON-RPC request per signed-in beacon per cycle (default 10s, pauses on hidden tab).
 import { tr } from './i18n';
 import { DEFAULT_NETMASK, OPENWRT_LAN_IP, TIMEOUT_MS } from './defaults';
-import { autoAuthenticateBeacons, getBeaconAuthState, getBeaconClient, signInAllBeacons } from './beaconSession';
+import { autoAuthenticateBeacons, getBeaconAuthState, getBeaconClient } from './beaconSession';
+import { notePairing } from './meshPairing';
 import { buildTopologyScope, resolveClients, type Client, type DeviceKind, type Band, type TopologyScope, MAC_RE } from './clients';
 import { loadBlockedByMac, loadDevices, type DeviceRow } from './devices';
 import { csvCell } from './csv';
@@ -380,6 +381,7 @@ export async function collectFleetSnapshot(opts?: FleetSnapshotOptions): Promise
   }
 
   const rawNodes = gwNodesRes.nodes;
+  notePairing(rawNodes);
   const ctrlNode = isAgent ? rawNodes.find((n) => n && !n.self && n.role === 'controller' && n.ip) : undefined;
   const ctrlIp = ctrlNode?.ip ? String(ctrlNode.ip) : '';
   const ctrlLabel = ctrlNode ? formatGatewayLabel(ctrlNode.name || ctrlIp) : '';
@@ -802,10 +804,6 @@ export async function collectFleetSnapshot(opts?: FleetSnapshotOptions): Promise
     unauthenticatedIps,
     collectedAt: nowMs
   };
-}
-
-export async function unlockAllBeacons(ips: string[], user: string, pass: string) {
-  return signInAllBeacons(ips, user, pass);
 }
 
 /**

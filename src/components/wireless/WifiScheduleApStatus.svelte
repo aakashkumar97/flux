@@ -1,5 +1,6 @@
 <script lang="ts">
   // Whether each Adopted access point has the Gateway's Wi-Fi schedules (U-SCHED-AP).
+  import ApSignInButton from '../ApSignInButton.svelte';
   import { tr } from '../../lib/i18n';
   import type { MirrorOutcome } from '../../lib/wifiScheduleMesh';
 
@@ -9,8 +10,9 @@
     busy: boolean;
     readOnly: boolean;
     onUpdate: () => void;
+    onSignedIn: () => unknown;
   }
-  let { rows, checking, busy, readOnly, onUpdate }: Props = $props();
+  let { rows, checking, busy, readOnly, onUpdate, onSignedIn }: Props = $props();
 
   const behind = $derived(rows.some((r) => (!r.ok && !r.signIn) || r.changed > 0));
 </script>
@@ -33,7 +35,9 @@
           <span class="wsa-name"><span class="node-badge node-adopt">{r.name}</span></span>
           {#if r.signIn}
             <span class="statechip st-sched">{tr('wifisched.apsSignIn', 'Sign-in needed')}</span>
-            <span class="hint wsa-why">{r.error}</span>
+            {#if !readOnly}
+              <ApSignInButton ips={[r.ip]} name={r.name} disabled={busy || checking} {onSignedIn} />
+            {/if}
           {:else if !r.ok}
             <span class="statechip st-paused">{tr('wifisched.apsNotUpdated', 'Not updated')}</span>
             <span class="hint wsa-why">{r.error}</span>

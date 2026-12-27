@@ -20,7 +20,7 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.tests.json",
     "test": "node scripts/run-tests.mjs",
-    "i18n:extract": "node scripts/i18n-extract.mjs",
+    "i18n:extract": "node scripts/i18n-extract.mjs && node scripts/search-index.mjs",
     "lint": "eslint",
     "lint:changed": "node scripts/lint-changed.mjs",
     "format:check": "prettier --check",

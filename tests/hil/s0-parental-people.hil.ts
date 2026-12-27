@@ -16,7 +16,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, trySh, uciGet, uciChanges, waitFor, mainWifi } from './lib/router';
 import { DUT, PEER, COLUMN, ON_AP, rowId, expectColumn } from './lib/dut';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, clickIfShown, useGatewayPassword } from './lib/ui';
 import { probeWifi, probeWifiHeld, cleanupProbe } from './lib/wifiClient';
 
 test.skip(COLUMN === 'adopted', 'Parental Controls is a Gateway-only page on an Adopted AP (U-AP-MANAGED)');
@@ -114,8 +114,7 @@ test('@pc3 PC3 Parental "Sign in to <Adopted AP>" signs R2 in; the not-signed-in
   const note = main(page).getByRole('status').filter({ hasText: 'Not signed in to' });
   await expect(note).toBeVisible({ timeout: 60_000 });
   await note.getByRole('button', { name: /^Sign in to / }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click({ timeout: 30_000 });
-  await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await openRoute(page, 'map');
   await openRoute(page, 'parental');
   await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Parental Controls');

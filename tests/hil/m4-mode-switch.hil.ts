@@ -14,7 +14,7 @@
 // Run each row with its own --grep, in order; the baseline is kept in tests/hil/.results/mode-base.json.
 import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, trySh, uciGet, uciChanges, waitFor, configSnapshot, changedConfigs, runningAps } from './lib/router';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, useGatewayPassword } from './lib/ui';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { uciFlat, diffFlat, printDiff } from './lib/diff';
 
@@ -49,8 +49,7 @@ async function manageOverview(page: Page): Promise<void> {
   await openRoute(page, 'beacons');
   const row = page.locator('.main').locator(':is(tr, .mcard):visible').filter({ hasText: AP }).first();
   await row.getByRole('button', { name: 'Manage' }).click();
-  await clickIfShown(page.getByRole('button', { name: 'Use my Gateway password' }), 15_000);
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
+  await useGatewayPassword(page, 15_000);
   await expect(page.locator('.main').getByText('Beacon mode')).toBeVisible({ timeout: 30_000 });
 }
 

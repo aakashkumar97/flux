@@ -9,8 +9,7 @@ import {
   invalidateBeaconSession,
   isBeaconTrusted,
   resetAllBeaconSessions,
-  signInBeacon,
-  signInBeaconWithGatewayPassword
+  signInBeacon
 } from '../src/lib/beaconSession';
 
 // Regression (Phase 2, S-10 Critical, 2026-12-14): any LAN host announcing `_flux._tcp` with a
@@ -49,7 +48,7 @@ test('Gateway password is never sent to a beacon the admin has not confirmed', a
     assert.equal(isBeaconTrusted('192.168.1.66'), false);
 
     // Explicit consent for one beacon: sends the Gateway password to that IP only.
-    await signInBeaconWithGatewayPassword('192.168.1.2');
+    await signInBeacon('192.168.1.2', 'root', 'gw-pass-1234!');
     assert.equal(getBeaconAuthState('192.168.1.2').authenticated, true);
     assert.deepEqual(
       loginsSentTo.map((l) => l.ip),

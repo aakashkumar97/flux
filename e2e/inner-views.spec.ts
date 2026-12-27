@@ -15,11 +15,10 @@ test('Manage beacon: every tab fits', async ({ page }) => {
     .first()
     .click();
   const tabs = page.locator('.ap-tabs button');
-  const pass = page.locator('input[type=password]').first();
-  await expect(tabs.first().or(pass)).toBeVisible();
+  const form = page.locator('form.asi');
+  await expect(tabs.first().or(form)).toBeVisible();
   if (!(await tabs.first().isVisible())) {
-    await pass.fill('demo-password');
-    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await form.getByRole('button', { name: 'Sign in', exact: true }).click();
   }
   await expect(tabs.first()).toBeVisible();
   const labels = await tabs.allInnerTexts();

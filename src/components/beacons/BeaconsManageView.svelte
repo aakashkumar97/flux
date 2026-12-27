@@ -8,9 +8,7 @@
   import {
     go,
     pendingHealthOrigin,
-    pendingHealthTargetIp,
-    pendingSignInReturn,
-    returnFromSignIn
+    pendingHealthTargetIp
   } from '../../lib/stores';
   import { outOfSync, routerModeLabel, type MeshNode } from '../../lib/beaconsView';
 
@@ -75,16 +73,12 @@
       bind:beacon={managedBeacon}
       {gatewayIp}
       gatewayProfileRev={gatewayRev}
-      backLabel={$pendingSignInReturn?.ip === managedBeacon.ip ? 'Back' : 'Beacons'}
       {onClose}
       onRefreshBeacons={() => load(true, true)}
       onOpenHealth={(ip) => {
         pendingHealthOrigin.set({ route: 'beacons', beaconIp: ip });
         pendingHealthTargetIp.set(ip);
         go('hub-diag', 'health');
-      }}
-      onAuthSuccess={(ip) => {
-        returnFromSignIn(ip);
       }}
       onRemoveBeacon={() => {
         if (!managedBeacon) return;

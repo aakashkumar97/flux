@@ -18,14 +18,17 @@
   import { toast } from '../../lib/toast';
   import { defaultUbusClient } from '../../lib/ubus';
   import { setRadioChannel, waitForRadiosHealthy } from '../../lib/wireless';
+  import ApSignInButton from '../ApSignInButton.svelte';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
 
   interface Props {
     /** The channel of this router changed: the page scans again. */
     onChanged: () => void;
+    /** After the first load, also when it failed: a Wi-Fi scan before that would hold up the router's answers. */
+    onReady?: () => void;
   }
-  let { onChanged }: Props = $props();
+  let { onChanged, onReady }: Props = $props();
 
   let routers = $state<AutoChannelRouter[]>([]);
   let loading = $state(true);
@@ -51,7 +54,7 @@
       loading = false;
     }
   }
-  onMount(load);
+  onMount(() => void load().then(() => onReady?.()));
 
   async function choose(next: AutoChannelMode) {
     if (busy || readOnly || (next === mode && routers.every((r) => r.problem || r.mode === next))) return;
@@ -79,6 +82,8 @@
       busy = false;
     }
   }
+
+  const signInIps = $derived(routers.filter((r) => r.problem === 'signIn').map((r) => r.ip));
 
   async function move(router: AutoChannelRouter, radio: AutoChannelRadio) {
     if (busy || !radio.better) return;
@@ -120,12 +125,17 @@
         )}
       />
     </h2>
-    <button class="btn sm u-ml-auto" type="button" onclick={load} disabled={loading || busy}>
-      <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
-        'common.refresh',
-        'Refresh'
-      )}
-    </button>
+    <div class="u-ml-auto u-flex u-gap-8 u-flex-wrap">
+      {#if signInIps.length > 1 && !readOnly && mode !== 'off'}
+        <ApSignInButton ips={signInIps} disabled={busy} onSignedIn={load} />
+      {/if}
+      <button class="btn sm" type="button" onclick={load} disabled={loading || busy}>
+        <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
+          'common.refresh',
+          'Refresh'
+        )}
+      </button>
+    </div>
   </div>
   <div class="panel-b">
     {#if error}
@@ -166,9 +176,12 @@
             <li class="ac-router">
               <b class="ac-name">{r.name}</b>
               {#if r.problem === 'signIn'}
-                <span class="hint">
-                  {tr('wifisched.apSignIn', 'Sign in to this access point on the Beacons page first.')}
-                </span>
+                <div class="ac-signin">
+                  <span class="hint">{tr('apSignIn.first', 'Sign in to this access point first.')}</span>
+                  {#if !readOnly}
+                    <ApSignInButton ips={[r.ip]} name={r.name} disabled={busy} onSignedIn={load} />
+                  {/if}
+                </div>
               {:else if r.problem === 'update'}
                 <span class="hint">{tr('autoChannel.updateFirst', 'Update Flux on this router first.')}</span>
               {:else if r.problem === 'failed'}
@@ -249,6 +262,16 @@
     grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
     gap: 6px 16px;
     align-items: start;
+  }
+  .ac-router:has(> .ac-signin) {
+    align-items: center;
+  }
+  .ac-signin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
   }
   .ac-name {
     overflow-wrap: anywhere;

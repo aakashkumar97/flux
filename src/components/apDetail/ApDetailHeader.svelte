@@ -19,7 +19,6 @@
     isMonitored: boolean;
     isOutOfSync: boolean;
     auth: BeaconAuthState;
-    backLabel: string;
     syncingWifi: boolean;
     luciHref: string;
     onClose: () => void;
@@ -34,7 +33,6 @@
     isMonitored,
     isOutOfSync,
     auth,
-    backLabel,
     syncingWifi,
     luciHref,
     onClose,
@@ -64,7 +62,7 @@
 <div class="panel-h u-flex-wrap u-gap-12">
   <div class="u-flex u-items-center u-gap-10 u-flex-wrap u-min-w-0">
     <button class="btn sm u-min-w-auto u-h-32 u-p-0-12" type="button" onclick={onClose}>
-      ← {backLabel}
+      ← {tr('apDetailHeader.back', 'Beacons')}
     </button>
     <span class="hcard-ic tone-good u-w-34 u-h-34 u-radius-9" aria-hidden="true">
       <Icon name="d-router" size={17} />

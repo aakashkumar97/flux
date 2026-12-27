@@ -55,7 +55,7 @@
   } from '../lib/parentalView';
   import { beaconAuthStates } from '../lib/beaconSession';
   import { nodeNameOf } from '../lib/nodeNames';
-  import { signInNodeOrOpenManage } from '../lib/nodeSignIn';
+  import { signInToAp } from '../lib/apSignIn';
   import { toast } from '../lib/toast';
   import { session, parentalTarget, deviceConfigTick, bumpDeviceConfig, type ParentalTarget } from '../lib/stores';
   import { registerUnsavedGuard, guardNavigation, type UnsavedGuard } from '../lib/unsaved';
@@ -236,7 +236,7 @@
   }
 
   async function signIn(ip: string) {
-    if (await signInNodeOrOpenManage(ip)) await refresh();
+    if (await signInToAp(ip)) await refresh();
   }
 </script>
 
@@ -291,7 +291,7 @@
     </div>
   </div>
 {:else}
-  <ParentalLocked nodes={lockedNodes} {busy} onSignIn={signIn} />
+  <ParentalLocked nodes={lockedNodes} {busy} onSignedIn={refresh} />
   <div class="pc-grid">
     <ParentalDeviceList
       {clients}

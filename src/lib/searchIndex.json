@@ -1,0 +1,259 @@
+{
+"map": [
+["c","Internet","common.internet"],
+["c","Devices","common.devices"],
+["c","Speed","overviewStatusCards.speed"],
+["c","Security","common.security"],
+["c","Health","overviewSecurityHealth.health"],
+["c","System","overviewSystemCard.system"],
+["c","Topology","overviewTopology.topology"],
+["c","Connected Devices","overviewDevices.connectedDevices"]
+],
+"devices": [
+["c","Connected & known devices","devices.connectedKnownDevices"]
+],
+"traffic": [
+["c","Throughput","trafficMonitor.throughput"],
+["c","Interfaces","trafficTable.interfaces"]
+],
+"speedlog": [
+["c","Monitor helper unavailable","speedUptime.monitorHelperUnavailable"],
+["c","Internet Availability","speedSummaryCards.internetAvailability"],
+["c","Latest Speed Test","speedSummaryCards.latestSpeedTest"],
+["c","Speed Test & History","speedUptime.speedTestHistory"],
+["c","Internet Downtime Log","downtimeLog.internetDowntimeLog"],
+["c","Monitoring & Storage Options","monitorSettings.monitoringStorageOptions"]
+],
+"usage": [
+["c","Internet usage","usageHistory.internetUsage"],
+["c","Save across reboots","monitorSettings.saveAcrossReboots"],
+["c","By device","usageHistory.byDevice"]
+],
+"log": [
+["t","System Log","",["System Log"]],
+["t","Kernel Log (dmesg)","",["Kernel Log (dmesg)"]],
+["t","Routes & ARP","",["Routes & ARP"]],
+["c","Active Routes","systemLog.activeRoutes",["Routes & ARP"]],
+["c","ARP Neighbor Table","systemLog.arpNeighborTable",["Routes & ARP"]]
+],
+"wireless": [
+["t","Unified Wi-Fi","",["Unified Wi-Fi"]],
+["c","Add Unified Wi-Fi","wireless.addUnifiedWiFi",["Unified Wi-Fi"]],
+["c","Separate Wi-Fi per Band","wifiBandNetworks.separatePerBand",["Unified Wi-Fi"]],
+["c","Wireless Settings","",["+"]]
+],
+"wifischedule": [
+["c","Wi-Fi Schedule","wifisched.title"],
+["c","Adopted access points","wifisched.apsTitle"]
+],
+"guest": [
+["c","Guest Wi-Fi","common.guestWiFi"],
+["c","IP & DHCP range","guestIpPanel.ipDhcpRange"]
+],
+"iot": [
+["c","IoT Wi-Fi","common.iotWiFi"],
+["c","IoT Firewall & Isolation","iotPolicyPanel.iotFirewallIsolation"],
+["c","IP & DHCP range","iotPolicyPanel.ipDhcpRange"]
+],
+"channels": [
+["c","Automatic channel","autoChannel.title"],
+["c","Channel congestion","channelScanner.channelCongestion"],
+["c","Nearby networks"]
+],
+"firewall": [
+["c","Network Zones","fwZones.networkZones"],
+["c","Who can reach what (Zone Forwarding)","fwForwarding.whoCanReachWhatZone"],
+["c","Traffic rules","fwRules.trafficRules"],
+["c","Performance & Hardening","fwHardening.performanceHardening"]
+],
+"accessmap": [
+["c","Who can reach what","accessmap.gridTitle"],
+["c","Zone “…”"],
+["c","Outgoing from “…”"],
+["c","Incoming to “…”"]
+],
+"dmz": [
+["c","DMZ Host","dmz.dmzHost"]
+],
+"portfwd": [
+["c","Open access","pfForm.openAccess"],
+["c","Configured Port Forwards","pfRuleList.configuredPortForwards"]
+],
+"parental": [
+["t","By device","",["By device"]],
+["t","People","",["People"]],
+["c","Add person","people.addPerson",["People"]],
+["c","Devices","common.devices",["By device"]]
+],
+"extend": [
+
+],
+"apmode": [
+["c","Wired Access Point Settings","apWiredPanel.wiredAccessPointSettings"],
+["c","Wireless Backhaul Setup","apWirelessPanel.wirelessBackhaulSetup"],
+["c","Gateway Mode","apGatewayPanel.gatewayMode"]
+],
+"mesh": [
+["c","Roaming health"],
+["c","Smart Wi-Fi & Roaming"],
+["c","Not part of Mesh Wi-Fi"],
+["c","Routers in this mesh"],
+["c","Wireless Backhaul","backhaul.title"]
+],
+"beacons": [
+["c","Beacons","beaconsManageView.beacons"],
+["c","Physical Ports","common.physicalPorts",["@manage","Overview"]],
+["c","Connected Clients","apClientsTab.connectedClients",["@manage","Clients"]],
+["c","Guest Wi-Fi","common.guestWiFi",["@manage","Radio Tuning","Guest Wi-Fi"]],
+["c","Guest Subnet & Quick Switch","apWifiGuest.guestSubnetQuickSwitch",["@manage","Radio Tuning","Guest Wi-Fi"]],
+["c","Guest","",["@manage","Radio Tuning","Guest Wi-Fi"]],
+["c","IoT Wi-Fi","common.iotWiFi",["@manage","Radio Tuning","IoT Wi-Fi"]],
+["c","IoT Subnet & Isolation Policy","apIotNets.iotSubnetIsolationPolicy",["@manage","Radio Tuning","IoT Wi-Fi"]],
+["c","IoT","",["@manage","Radio Tuning","IoT Wi-Fi"]],
+["c","Add Unified Wi-Fi","wireless.addUnifiedWiFi",["@manage","Radio Tuning","Main Wi-Fi","Unified Wi-Fi"]],
+["c","Unified Wi-Fi","wireless.unifiedWiFi",["@manage","Radio Tuning","Main Wi-Fi","Unified Wi-Fi"]],
+["c","Wireless Settings","",["@manage","Radio Tuning","Main Wi-Fi","+"]],
+["c","LAN Address & DHCP","apNetworkTab.lanAddressDhcp",["@manage","LAN & WAN"]],
+["c","Flux updates","apSelfUpdate.fluxUpdates",["@manage","Software"]],
+["c","Router Features & Apps","apSoftwareTab.routerFeaturesApps",["@manage","Software"]],
+["c","Package Manager Output","apSoftwareTab.packageManagerOutput",["@manage","Software"]],
+["c","All Packages","apPackageList.allPackages",["@manage","Software"]],
+["c","Identity & Hostname","apAdminTab.identityHostname",["@manage","Admin"]],
+["c","Beacon Login Password","apAdminTab.beaconLoginPassword",["@manage","Admin"]],
+["c","Recent System Log","apDiagTab.recentSystemLog",["@manage","Logs & Clock"]],
+["c","Add another router","common.addAnotherRouter"],
+["c","Joined to mesh","beaconsInfoPanel.joinedToMesh"],
+["c","Ready to add","readyAdopt.titleAdd"],
+["c","Join an existing mesh","beaconsStandalone.joinAnExistingMesh"],
+["c","Beacons in network","beaconsList.beaconsInNetwork"]
+],
+"aiprotect": [
+["c","Custom Domain Allowlist & Blocklist","networkProtection.customDomainAllowlistBlocklist"]
+],
+"vpn": [
+["t","Server · let devices in","",["Server · let devices in"]],
+["t","Client · connect out","",["Client · connect out"]],
+["t","VPN Routing","",["VPN Routing"]],
+["t","WireGuard","",["Server · let devices in","WireGuard"]],
+["t","OpenVPN","",["Server · let devices in","OpenVPN"]],
+["c","Create WireGuard Server","vpnServerWg.createWireguardServer2",["Server · let devices in","WireGuard"]],
+["c","Add a connection","vpnClients.addAConnection",["Client · connect out"]],
+["c","WireGuard kill switch","vpn.wgKillSwitch",["Client · connect out"]],
+["c","Device Routing Policies","vpnRouting.deviceRoutingPolicies",["VPN Routing"]]
+],
+"tailscale": [
+["c","Subnet Router & Exit Node","tailscale.subnetRouterExitNode"],
+["c","Machines","tailscale.machines"]
+],
+"wan": [
+["c","Live WAN Status","wanLiveStatus.liveWanStatus"],
+["c","Connectivity test","wanLiveStatus.connectivityTest"]
+],
+"ddns": [
+["c","Hostnames","ddns.hostnames"],
+["c","Add a hostname","ddns.addAHostname2"]
+],
+"qos": [
+["c","SQM (CAKE)","qos.sqmCake"]
+],
+"steering": [
+["c","Packet Steering","steering.title"]
+],
+"dualwan": [
+["c","Failover & Load Balancing","dualWan.failoverLoadBalancing"]
+],
+"upnp": [
+["c","UPnP Service","upnp.upnpService"],
+["c","Active UPnP Port Mappings","upnp.activeUpnpPortMappings"]
+],
+"usb": [
+["c","Attached storage","usbApps.attachedStorage"],
+["c","Network file sharing (SMB)","usbApps.networkFileSharingSmb"],
+["c","Media server (DLNA)","usbApps.mediaServerDlna"]
+],
+"services": [
+["t","Startup Services","",["Startup Services"]],
+["t","Scheduled Tasks","",["Scheduled Tasks"]],
+["c","Init Services","services.initServices",["Startup Services"]],
+["c","Cron Jobs","services.cronJobs",["Scheduled Tasks"]]
+],
+"firmware": [
+["c","Current Firmware","firmware.currentFirmware"],
+["c","Backup & restore","firmware.backupRestore"],
+["c","Post-upgrade restore report","firmware.healTitle"],
+["c","Snapshots","firmware.snapshots"],
+["c","Restore from a copy","firmware.offRouterTitle"],
+["c","USB drive","firmware.usbTitle"],
+["c","Copies on other routers","firmware.peerTitle"],
+["c","Upgrade Firmware","firmware.upgradeFirmware"],
+["c","Factory Reset","firmware.factoryReset2"]
+],
+"lan": [
+["t","IP & DHCP","",["IP & DHCP"]],
+["t","Interfaces","",["Interfaces"]],
+["t","Active Leases","",["Active Leases"]],
+["t","DNS & Local Names","",["DNS & Local Names"]],
+["t","Ports & Routes","",["Ports & Routes"]],
+["c","Network Interfaces","lanIfacesTab.networkInterfaces",["Interfaces"]],
+["c","Active DHCP Leases","lanLeasesTab.activeDhcpLeases",["Active Leases"]],
+["c","DNS Resolver (dnsmasq)","lanDnsTab.dnsResolverDnsmasq",["DNS & Local Names"]],
+["c","Local Hostnames","lanDnsTab.localHostnames",["DNS & Local Names"]],
+["c","CNAME Aliases","lanDnsTab.cnameAliases",["DNS & Local Names"]],
+["c","Ports & VLANs","lanPortsRoutesTab.portsVlans",["Ports & Routes"]],
+["c","Static Routes","lanPortsRoutesTab.staticRoutes",["Ports & Routes"]]
+],
+"segments": [
+["c","Quick Templates","segmentQuickTemplates.quickTemplates"],
+["c","Physical Ports","common.physicalPorts"]
+],
+"ipv6": [
+["c","IPv6 Addressing & DNS","ipv6.ipv6AddressingDns"]
+],
+"admin": [
+["c","General","adminGeneral.general"],
+["c","NTP Time Sync","adminAccess.ntpTimeSync"],
+["c","Web Access & Default page","adminAccess.webAccessDefaultPage"],
+["c","Router password","common.routerPassword"],
+["c","SSH Access (Dropbear)","adminSecurity.sshAccessDropbear"],
+["c","Status LEDs (Night Mode)","adminLedsSchedule.statusLedsNightMode"],
+["c","Scheduled reboot","adminLedsSchedule.scheduledReboot"],
+["c","Power","administration.power"]
+],
+"alerts": [
+["c","Alert events","alerts.eventsTitle"],
+["c","ntfy","alerts.ntfyName"],
+["c","Telegram","alerts.tgName"]
+],
+"history": [
+["c","Recorded changes","history.listTitle"]
+],
+"leds": [
+["c","Internet status light","netLed.title"],
+["c","Add LED Configuration Rule","ledAddForm.addLedConfigurationRule"]
+],
+"software": [
+["c","Flux updates","software.fluxUpdates"],
+["c","Package updates","pkgup.title"],
+["c","Add-on packages","pkgup.addons"],
+["c","Router Features & Apps","featureApps.routerFeaturesApps"],
+["c","Package Manager Output","software.packageManagerOutput"],
+["c","All Packages","packageList.allPackages"]
+],
+"doctor": [
+["c","Checking"]
+],
+"health": [
+
+],
+"diag": [
+["t","Connection check","",["Connection check"]],
+["t","Ping","",["Ping"]],
+["t","Traceroute","",["Traceroute"]],
+["t","DNS Lookup","",["DNS Lookup"]]
+],
+"wizard": [
+["t","1. Router & Password","",["1. Router & Password"]],
+["t","2. Internet","",["2. Internet"]],
+["t","4. Summary","",["4. Summary"]]
+]
+}

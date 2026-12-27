@@ -5,7 +5,7 @@
 // Needs R1 = Gateway; ER1 and ER3 need R2 = Adopted AP, ER2 a standalone R2, ER4 a Monitored R2.
 import { test, expect, type Page } from '@playwright/test';
 import { GW, AP, sh, shIn, trySh, uciGet, uciChanges, waitFor, ubus } from './lib/router';
-import { signIn, openRoute, toasts } from './lib/ui';
+import { signIn, openRoute, toasts, useGatewayPassword } from './lib/ui';
 import { LAB_PW, clearPasswords, gatewayCodesWithPassword, joinOnAp, loginOk, setGatewayPassword } from './lib/join';
 
 const NEW_PW = 'HilOwn-4xT8vK2n!';
@@ -32,7 +32,7 @@ async function removeDialog(page: Page, pw = '') {
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toBeVisible({ timeout: 90_000 });
   await row.getByRole('button', { name: 'Manage' }).click();
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click({ timeout: 30_000 });
+  expect(await useGatewayPassword(page), 'sign-in form shown').toBe(true);
   await expect(page.locator('.main').getByRole('button', { name: 'Reboot' }).first()).toBeEnabled({ timeout: 30_000 });
   await page.locator('.main').getByRole('button', { name: 'Remove', exact: true }).first().click();
   const dlg = page.getByRole('dialog', { name: /Remove/ });

@@ -66,6 +66,20 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     mustSurvive: false
   },
   {
+    path: '/tmp/flux-netled.json',
+    where: 'file',
+    holds: 'What the internet status light shows now (written by net-led.uc while it runs)',
+    kept: 'no',
+    mustSurvive: false
+  },
+  {
+    path: '/var/run/flux-netled.orig',
+    where: 'file',
+    holds: 'The lights as they were before the internet status light used them (given back when it stops)',
+    kept: 'no',
+    mustSurvive: false
+  },
+  {
     path: '/etc/nftables.d/flux-bw.nft',
     where: 'file',
     holds:
@@ -87,6 +101,22 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     holds: 'Beacons: nodes removed from the mesh (kept out on rescan)',
     kept: 'no',
     mustSurvive: true
+  },
+  {
+    path: '/etc/flux/mesh-keys.json',
+    where: 'file',
+    holds: 'Gateway: the pairing key of every access point (0600; U-PAIR)',
+    kept: 'no',
+    mustSurvive: true,
+    secret: true
+  },
+  {
+    path: '/etc/flux/mesh-key',
+    where: 'file',
+    holds: 'Access point: its pairing key for the Gateway (0600; U-PAIR)',
+    kept: 'no',
+    mustSurvive: true,
+    secret: true
   },
   {
     path: '/etc/flux/pre-adopt/',
@@ -146,6 +176,13 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     path: '/etc/flux/usage/',
     where: 'dir',
     holds: 'Copies of the vnStat and nlbwmon totals (only when Usage History "Save across reboots" is on)',
+    kept: 'no',
+    mustSurvive: true
+  },
+  {
+    path: '/etc/flux/netled-gateway',
+    where: 'file',
+    holds: 'Adopted AP: what the Gateway last said about the internet status light (off, colour or blink)',
     kept: 'no',
     mustSurvive: true
   },
@@ -243,13 +280,6 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     mustSurvive: false
   },
   {
-    path: 'flux-pkg-updates-v1',
-    where: 'browser-local',
-    holds: 'Count of package updates waiting on this router (Software badge)',
-    kept: 'n/a',
-    mustSurvive: false
-  },
-  {
     path: 'flux-zone-purpose',
     where: 'browser-local',
     holds: 'Legacy browser copy of Access Map zone purposes (imported once to flux.zone_purpose in U-TD9c)',
@@ -279,6 +309,13 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     mustSurvive: false
   },
   {
+    path: 'flux-known-aps',
+    where: 'browser-local',
+    holds: 'MAC addresses of access points this browser signed in to (ticked in advance next time)',
+    kept: 'n/a',
+    mustSurvive: false
+  },
+  {
     path: 'flux-beacon-sessions',
     where: 'browser-session',
     holds: 'Sessions on Beacons opened from this gateway',
@@ -290,6 +327,13 @@ export const FLUX_STATE: readonly FluxStateEntry[] = [
     path: 'flux-beacon-trusted',
     where: 'browser-session',
     holds: 'Beacons trusted in this tab',
+    kept: 'n/a',
+    mustSurvive: false
+  },
+  {
+    path: 'flux-beacon-unproven',
+    where: 'browser-session',
+    holds: 'Routers signed in to by hand in this tab although they are not paired',
     kept: 'n/a',
     mustSurvive: false
   },

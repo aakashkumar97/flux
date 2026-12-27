@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AuditFinding } from '../src/lib/audit';
 import {
-  afterSignInAll,
   batchFixToast,
   fixAllPlan,
   fixFailuresFrom,
@@ -74,14 +73,6 @@ test('fix result toasts and per-finding failure list', () => {
   assert.equal(singleFixToast('X', { ...ok, syncedAdoptedCount: 2 }).msg, 'Fixed: X (synced to 2 Adopted APs)');
   assert.equal(singleFixToast('X', { ...ok, outOfSyncIps: ['1'] }).msg, 'Fixed: X (1 Adopted AP marked Out of sync)');
   assert.deepEqual(singleFixToast('X', { ...ok, failed: [{ error: 'no' }] }), { msg: 'no', kind: 'error' });
-});
-
-test('Sign In All clears marks of beacons that signed in and marks the ones that failed', () => {
-  const r = afterSignInAll({ a: 'old', b: 'old' }, { succeeded: ['a'], failed: [{ ip: 'c', error: '' }] });
-  assert.deepEqual(r.failedAuthByIp, { b: 'old', c: 'Sign in failed' });
-  assert.equal(r.toast!.kind, 'info');
-  assert.equal(afterSignInAll({}, { succeeded: ['a'], failed: [] }).toast!.msg, 'Signed in to 1 beacon.');
-  assert.equal(afterSignInAll({}, { succeeded: [], failed: [] }).toast, null);
 });
 
 test('labels and danger', () => {

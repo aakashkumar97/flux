@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tr } from '../../lib/i18n';
   // Flux's own updates: this router, or every router of the fleet (Beacons first, the Gateway last).
-  import { signInAllBeacons } from '../../lib/beaconSession';
+  import { signInToAps } from '../../lib/apSignIn';
   import {
     fleetOutcome,
     needsSignIn,
@@ -27,7 +27,6 @@
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
-  import BeaconSignInModal from './BeaconSignInModal.svelte';
   import FleetConfirmModal from './FleetConfirmModal.svelte';
   import FleetUpdateTable from './FleetUpdateTable.svelte';
   import SelfUpdateStatus from './SelfUpdateStatus.svelte';
@@ -48,14 +47,6 @@
   let choices = $state<SelectionChoices>({});
 
   let confirmTargets = $state<FleetRouterUpdateStatus[] | null>(null);
-  let signInModalOpen = $state(false);
-  let signInUser = $state('root');
-  let signInPass = $state('');
-  let signInBusy = $state(false);
-  let signInError = $state('');
-  let deferredBatchTargets = $state<FleetRouterUpdateStatus[]>([]);
-  // HW-31: routers to sign in that are not update targets (a row's own Sign in button).
-  let deferredSignInOnly = $state<FleetRouterUpdateStatus[]>([]);
 
   const upd = $derived($fluxUpdateState.check);
   const checkedAt = $derived($fleetUpdateState.checkedAt ?? $fluxUpdateState.checkedAt);
@@ -114,12 +105,17 @@
     }
   }
 
-  function openSignIn(targets: FleetRouterUpdateStatus[], alsoSignIn: FleetRouterUpdateStatus[] = []) {
-    deferredBatchTargets = targets;
-    deferredSignInOnly = alsoSignIn;
-    signInError = '';
-    signInPass = '';
-    signInModalOpen = true;
+  /** HW-31: `alsoSignIn` are routers to sign in to that have nothing to update (a row's own Sign in button). */
+  async function signInThenUpdate(targets: FleetRouterUpdateStatus[], alsoSignIn: FleetRouterUpdateStatus[] = []) {
+    const canSkip = targets.some((r) => !needsSignIn(r));
+    const res = await signInToAps(signInIpsFor(targets, alsoSignIn), {
+      ...(targets.length ? { continueLabel: tr('software.signInContinue', 'Sign in and continue') } : {}),
+      ...(canSkip ? { skipLabel: tr('software.skipAndUpdateRest', 'Skip these and update the rest') } : {})
+    });
+    if (res.signedIn.length) await refreshFleetUpdateChecks({ forceRefresh: true }).catch(() => {});
+    if (res.outcome === 'cancel') return;
+    const runnable = runnableAfterSignIn(targets, res.signedIn);
+    if (runnable.length) confirmTargets = orderTargetsBeaconsFirst(runnable);
   }
 
   function requestFleetUpdate(targets: FleetRouterUpdateStatus[]) {
@@ -128,61 +124,8 @@
       return;
     }
     const ordered = orderTargetsBeaconsFirst(targets);
-    if (ordered.some(needsSignIn)) openSignIn(ordered);
+    if (ordered.some(needsSignIn)) void signInThenUpdate(ordered);
     else confirmTargets = ordered;
-  }
-
-  function closeSignIn() {
-    signInModalOpen = false;
-    signInPass = '';
-  }
-
-  async function submitSignInAndContinue(skipUnsigned = false) {
-    const targets = deferredBatchTargets;
-    if (skipUnsigned) {
-      signInModalOpen = false;
-      const reachable = runnableAfterSignIn(targets, []);
-      if (!reachable.length) {
-        toast(tr('software.noSignedInRoutersLeft', 'No signed-in routers left to update.'), 'info');
-        return;
-      }
-      confirmTargets = orderTargetsBeaconsFirst(reachable);
-      return;
-    }
-    // HW-24: an empty password is valid (a router with no root password); the router refuses it otherwise.
-    if (!signInUser.trim()) {
-      signInError = tr('software.enterUsernameToUnlock', 'Enter the username to unlock beacons.');
-      return;
-    }
-    signInBusy = true;
-    signInError = '';
-    try {
-      const unsignedIps = signInIpsFor(targets, deferredSignInOnly);
-      const res = await signInAllBeacons(unsignedIps, signInUser.trim(), signInPass);
-      signInPass = '';
-      await refreshFleetUpdateChecks({ forceRefresh: true }).catch(() => {});
-      if (res.failed.length > 0 && res.succeeded.length === 0) {
-        signInError = `Sign in failed for ${res.failed.length} beacon(s).`;
-        return;
-      }
-      signInModalOpen = false;
-      const runnable = runnableAfterSignIn(targets, res.succeeded);
-      if (res.failed.length > 0) {
-        toast(
-          tr('software.signedInBeaconSSkipped', 'Signed in {count} beacon(s); skipped {count2} failed sign-in.', {
-            count: res.succeeded.length,
-            count2: res.failed.length
-          }),
-          'warning'
-        );
-      }
-      if (runnable.length > 0) confirmTargets = orderTargetsBeaconsFirst(runnable);
-      else if (!targets.length && res.succeeded.length > 0) {
-        toast(tr('software.signedInTo', 'Signed in to {count} router(s).', { count: res.succeeded.length }), 'success');
-      }
-    } finally {
-      signInBusy = false;
-    }
   }
 
   function updateGatewayAnyway() {
@@ -294,7 +237,7 @@
           onToggle={toggleRouterSelect}
           onToggleAll={toggleAllPending}
           onUpdate={requestFleetUpdate}
-          onSignIn={(r) => openSignIn(r.hasUpdate ? [r] : [], [r])}
+          onSignIn={(r) => void signInThenUpdate(r.hasUpdate ? [r] : [], [r])}
           onUpdateGatewayAnyway={updateGatewayAnyway}
         />
       {:else}
@@ -331,15 +274,4 @@
   targets={confirmTargets}
   onCancel={() => (confirmTargets = null)}
   onConfirm={() => void executeFleetUpdate()}
-/>
-
-<BeaconSignInModal
-  open={signInModalOpen}
-  bind:user={signInUser}
-  bind:pass={signInPass}
-  busy={signInBusy}
-  error={signInError}
-  canSkip={deferredBatchTargets.some((r) => !needsSignIn(r))}
-  onCancel={closeSignIn}
-  onSubmit={(skip) => void submitSignInAndContinue(skip)}
 />

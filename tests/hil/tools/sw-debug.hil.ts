@@ -14,7 +14,7 @@ test('@dbg-software trace', async ({ page }) => {
   const m = page.locator('.main');
   console.log('=== fleet Sign in');
   await m.locator('tr').filter({ hasText: AP }).getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Sign in & Continue' }).click();
+  await page.locator('form.asi .asi-go').click();
   await page.waitForTimeout(8000);
   console.log('dialog still open:', await page.getByRole('dialog').count(), (await page.getByRole('dialog').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
   console.log('=== Install curl');

@@ -116,29 +116,6 @@ export function singleFixToast(
   return { msg: `Fixed: ${title}${extra}`, kind: 'success' };
 }
 
-/** Sign In All: a beacon that signed in loses its "Sign in failed" mark, a failed one gets it. */
-export function afterSignInAll(
-  prev: Record<string, string>,
-  res: { succeeded: string[]; failed: { ip: string; error?: string }[] }
-): { failedAuthByIp: Record<string, string>; toast: ToastMsg | null } {
-  const next = { ...prev };
-  for (const ip of res.succeeded) delete next[ip];
-  for (const f of res.failed) next[f.ip] = f.error || 'Sign in failed';
-  let toast: ToastMsg | null = null;
-  if (res.failed.length) {
-    toast = {
-      msg: `Signed in to ${res.succeeded.length} beacons; ${res.failed.length} marked "Sign in failed" and skipped.`,
-      kind: 'info'
-    };
-  } else if (res.succeeded.length) {
-    toast = {
-      msg: `Signed in to ${res.succeeded.length} beacon${res.succeeded.length === 1 ? '' : 's'}.`,
-      kind: 'success'
-    };
-  }
-  return { failedAuthByIp: next, toast };
-}
-
 /** Fixes that can cut devices off make the confirm button red. */
 export const fixPlanDanger = (plan: AuditFinding[] | null): boolean =>
   plan?.some((f) => f.ruleId === 'guest-iot-lan-leak' || f.ruleId === 'weak-wifi-key' || f.requiresRestart) ?? false;

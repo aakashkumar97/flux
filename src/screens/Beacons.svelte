@@ -13,9 +13,11 @@
   import { loadApState, type ApState } from '../lib/apMode';
   import { nodeNameOf, noteNodeNames } from '../lib/nodeNames';
   import { noteMeshStatus } from '../lib/meshMembership';
+  import { notePairing, pairStateOf } from '../lib/meshPairing';
+  import { pairSignedIn } from '../lib/beaconSession';
   import { reconcileOutOfSyncNodes, type ManagedBeacon } from '../lib/meshSync';
   import { ensureRouterClockSynced, type ClockSyncResult } from '../lib/timeSync';
-  import { bumpDeviceConfig, pageMeta, pendingManageBeaconIp, returnFromSignIn, session } from '../lib/stores';
+  import { bumpDeviceConfig, pageMeta, pendingManageBeaconIp, session } from '../lib/stores';
   import { toast } from '../lib/toast';
   import { call } from '../lib/ubus';
   import { refreshFleetUpdateChecks } from '../lib/update';
@@ -135,6 +137,12 @@
       if (forceRefresh && meshStatus?.role !== 'agent' && nextNodes.length > 0) {
         nextNodes = await enrichLivePeerHostnames(nextNodes);
       }
+      notePairing(nextNodes);
+      if (meshStatus?.role === 'controller' && !$session.readOnly) {
+        // Signed in to it already (an access point from before pairing): no need to ask again.
+        await pairSignedIn(nextNodes.map((n) => n.ip ?? ''));
+        nextNodes = nextNodes.map((n) => (n.paired === 'no' && pairStateOf(n.ip ?? '') === 'yes' ? { ...n, paired: 'yes' } : n));
+      }
       const nextSig = nodesSignature(nextNodes);
       const changed = Boolean(lastNodesSig && nextSig !== lastNodesSig);
       lastNodesSig = nextSig;
@@ -225,9 +233,7 @@
     {openRemoveModal}
     {load}
     onClose={() => {
-      const ip = managedBeacon?.ip ?? '';
       managedBeacon = null;
-      returnFromSignIn(ip);
     }}
   />
 {:else}

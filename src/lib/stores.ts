@@ -1,4 +1,4 @@
-import { derived, get, writable } from 'svelte/store';
+import { derived, writable } from 'svelte/store';
 import { guardNavigation, hasUnsavedChanges } from './unsaved';
 import { pageMetaFor, resolveRoute } from './nav';
 import type { DeviceKind } from './clients';
@@ -82,13 +82,7 @@ let curRoute = init.id;
 let curTab = init.tab;
 let curHash = init.tab ? `${init.id}/${init.tab}` : init.id;
 
-/** Page to return to after signing in to a router from elsewhere (see openManageForSignIn below). */
-export interface SignInReturn { ip: string; route: string; tab: string }
-export const pendingSignInReturn = writable<SignInReturn | null>(null);
-
 function commitGo(id: string, tab = '') {
-  // Leaving Beacons any other way abandons the sign-in: never bounce the user back later.
-  if (id !== 'beacons') pendingSignInReturn.set(null);
   const nextHash = tab ? `${id}/${tab}` : id;
   curRoute = id;
   curTab = tab;
@@ -160,22 +154,8 @@ export const pendingDevicesApFilter = writable<string | null>(null);
 export const pendingHealthTargetIp = writable<string | null>(null);
 export const pendingHealthOrigin = writable<{ route: string; tab?: string; beaconIp?: string } | null>(null);
 
-// ---- "Sign in to <router>" from any page: Manage opens on Beacons, then the user is sent back ----
-/** Opens the router's Manage page (it has the sign-in form) and remembers the page to come back to. */
-export function openManageForSignIn(ip: string) {
-  pendingSignInReturn.set({ ip, route: curRoute, tab: curTab });
+/** Opens the router's Manage page in Beacons. */
+export function openManage(ip: string) {
   pendingManageBeaconIp.set(ip);
   go('beacons');
-}
-
-/**
- * Goes back to the page that asked for the sign-in, once the user signed in to `ip` or closed its
- * Manage page. Returns false when nothing is pending for that router (normal Beacons use).
- */
-export function returnFromSignIn(ip: string): boolean {
-  const r = get(pendingSignInReturn);
-  if (!r || r.ip !== ip) return false;
-  pendingSignInReturn.set(null);
-  go(r.route, r.tab);
-  return true;
 }

@@ -2,7 +2,7 @@
 // their own, 5 GHz first and 2.4 GHz only as the last resort. The browser only writes the networks and proves
 // that they work; picking the parent is the router's job (openwrt/files-mesh/usr/libexec/flux/backhaul.uc).
 import * as v from 'valibot';
-import { autoAuthenticateBeacons, getBeaconAuthState, getBeaconClient } from './beaconSession';
+import { autoAuthenticateBeacons, getBeaconClient, mayReceive } from './beaconSession';
 import { applyWithVerifiedConfirm } from './confirm';
 import { TIMEOUT_MS } from './defaults';
 import { errorText, isNotPresent } from './errors';
@@ -97,7 +97,7 @@ export async function loadBackhaul(
   if (!targets) {
     // Same password as the Gateway: signed in without asking, as in Devices and Overview.
     await autoAuthenticateBeacons(aps.filter((t) => t.kind === 'adopt').map((t) => t.ip)).catch(() => {});
-    aps = aps.map((t) => ({ ...t, signedIn: getBeaconAuthState(t.ip).authenticated }));
+    aps = aps.map((t) => ({ ...t, signedIn: mayReceive(t.ip) }));
   }
   const self: BackhaulRouter = { ip: '', name: selfName, ...(await readRouter(defaultUbusClient)) };
   const rest = await Promise.all(

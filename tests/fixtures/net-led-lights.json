@@ -1,0 +1,306 @@
+[
+  {
+    "what": "three colours, radio and keyboard LEDs left out",
+    "leds": [
+      {
+        "name": "red:status",
+        "timer": true
+      },
+      {
+        "name": "mt76-phy0",
+        "timer": true
+      },
+      {
+        "name": "green:status",
+        "timer": true
+      },
+      {
+        "name": "blue:status",
+        "timer": true
+      },
+      {
+        "name": "input3::capslock",
+        "timer": true
+      },
+      {
+        "name": "mmc0::",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "status",
+        "leds": [
+          "blue:status",
+          "green:status",
+          "red:status"
+        ],
+        "colour": true,
+        "main": "green:status",
+        "red": "red:status",
+        "green": "green:status"
+      }
+    ],
+    "auto": "green:status"
+  },
+  {
+    "what": "a light with an LED rule is never taken by itself",
+    "leds": [
+      {
+        "name": "red:status",
+        "timer": true
+      },
+      {
+        "name": "green:status",
+        "timer": true
+      },
+      {
+        "name": "blue:status",
+        "timer": true
+      },
+      {
+        "name": "white:power",
+        "timer": true
+      }
+    ],
+    "ruled": [
+      "blue:status"
+    ],
+    "lights": [
+      {
+        "id": "status",
+        "leds": [
+          "blue:status",
+          "green:status",
+          "red:status"
+        ],
+        "colour": true,
+        "main": "green:status",
+        "red": "red:status",
+        "green": "green:status"
+      },
+      {
+        "id": "power",
+        "leds": [
+          "white:power"
+        ],
+        "colour": false,
+        "main": "white:power"
+      }
+    ],
+    "auto": "white:power"
+  },
+  {
+    "what": "nothing free that suits: none",
+    "leds": [
+      {
+        "name": "green:status",
+        "timer": true
+      },
+      {
+        "name": "green:lan-1",
+        "timer": true
+      }
+    ],
+    "ruled": [
+      "green:status"
+    ],
+    "lights": [
+      {
+        "id": "status",
+        "leds": [
+          "green:status"
+        ],
+        "colour": false,
+        "main": "green:status",
+        "green": "green:status"
+      },
+      {
+        "id": "lan-1",
+        "leds": [
+          "green:lan-1"
+        ],
+        "colour": false,
+        "main": "green:lan-1",
+        "green": "green:lan-1"
+      }
+    ],
+    "auto": null
+  },
+  {
+    "what": "old names with the model in front",
+    "leds": [
+      {
+        "name": "tp-link:green:lan",
+        "timer": true
+      },
+      {
+        "name": "tp-link:green:internet",
+        "timer": true
+      },
+      {
+        "name": "tp-link:orange:internet",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "tp-link:internet",
+        "leds": [
+          "tp-link:green:internet",
+          "tp-link:orange:internet"
+        ],
+        "colour": false,
+        "main": "tp-link:green:internet",
+        "green": "tp-link:green:internet",
+        "amber": "tp-link:orange:internet"
+      },
+      {
+        "id": "tp-link:lan",
+        "leds": [
+          "tp-link:green:lan"
+        ],
+        "colour": false,
+        "main": "tp-link:green:lan",
+        "green": "tp-link:green:lan"
+      }
+    ],
+    "auto": "tp-link:green:internet"
+  },
+  {
+    "what": "amber serves as yellow",
+    "leds": [
+      {
+        "name": "red:power",
+        "timer": true
+      },
+      {
+        "name": "orange:power",
+        "timer": true
+      },
+      {
+        "name": "green:power",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "power",
+        "leds": [
+          "green:power",
+          "orange:power",
+          "red:power"
+        ],
+        "colour": true,
+        "main": "green:power",
+        "red": "red:power",
+        "green": "green:power",
+        "amber": "orange:power"
+      }
+    ],
+    "auto": "green:power"
+  },
+  {
+    "what": "red and blue: blinks on blue",
+    "leds": [
+      {
+        "name": "red:status",
+        "timer": true
+      },
+      {
+        "name": "blue:status",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "status",
+        "leds": [
+          "blue:status",
+          "red:status"
+        ],
+        "colour": false,
+        "main": "blue:status",
+        "red": "red:status"
+      }
+    ],
+    "auto": "blue:status"
+  },
+  {
+    "what": "one LED with every colour",
+    "leds": [
+      {
+        "name": "rgb:status",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "status",
+        "leds": [
+          "rgb:status"
+        ],
+        "colour": true,
+        "main": "rgb:status"
+      }
+    ],
+    "auto": "rgb:status"
+  },
+  {
+    "what": "cannot blink, one colour: not offered",
+    "leds": [
+      {
+        "name": "green:power",
+        "timer": false
+      }
+    ],
+    "ruled": [],
+    "lights": [],
+    "auto": null
+  },
+  {
+    "what": "names without a colour, network card LEDs",
+    "leds": [
+      {
+        "name": "enp2s0-0::lan",
+        "timer": true
+      },
+      {
+        "name": "power",
+        "timer": true
+      }
+    ],
+    "ruled": [],
+    "lights": [
+      {
+        "id": "power",
+        "leds": [
+          "power"
+        ],
+        "colour": false,
+        "main": "power"
+      },
+      {
+        "id": "enp2s0-0:lan",
+        "leds": [
+          "enp2s0-0::lan"
+        ],
+        "colour": false,
+        "main": "enp2s0-0::lan"
+      }
+    ],
+    "auto": "power"
+  },
+  {
+    "what": "no LEDs",
+    "leds": [],
+    "ruled": [],
+    "lights": [],
+    "auto": null
+  }
+]

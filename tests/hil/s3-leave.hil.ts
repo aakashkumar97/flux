@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { GW, AP, sh, uciGet } from './lib/router';
-import { signIn, openRoute, clickIfShown } from './lib/ui';
+import { signIn, openRoute, useGatewayPassword } from './lib/ui';
 import { uciFlat, diffFlat, printDiff } from './lib/diff';
 import { PRE_ADOPT, packages, expectLeftAndRestored } from './lib/leave';
 
@@ -49,11 +49,9 @@ test('@mutate @s3 S3 Remove from the Gateway (pre-Adopt reset), not signed in to
   const nodes = JSON.parse(sh(GW, 'ubus call flux.mesh nodes')).nodes as { ip: string }[];
   expect(nodes.some((n) => n.ip === AP), 'Gateway entry kept').toBe(true);
 
-  // 2. Manage opened on its sign-in: use the Gateway password, then Remove again from Manage.
-  await page.getByRole('button', { name: 'Use my Gateway password' }).click();
-  await clickIfShown(page.locator('.main').getByRole('button', { name: 'Connect', exact: true }), 5000);
-  await expect(page.locator('.main').getByRole('button', { name: 'Sync Wi-Fi' })).toBeEnabled({ timeout: 30_000 });
-  await page.locator('.main').getByRole('button', { name: 'Remove', exact: true }).first().click();
+  // 2. The sign-in window opens on the page; after it the Remove dialog is back.
+  expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
+  await expect(page.getByRole('dialog', { name: /Remove/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('dialog', { name: /Remove/ })).not.toContainText('You are not signed in');
   await removeWithReset();
   await expect(page.locator('.toast').filter({ hasText: /Removed .* restored pre-Adopt/ })).toBeVisible({ timeout: 180_000 });

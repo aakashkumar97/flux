@@ -118,6 +118,8 @@ export const APPLY_WINDOW_S = { default: 60, wireless: 90 } as const;
 export const POLL_MS = {
   /** rpcd session keep-alive while the tab is visible. */
   sessionKeepAlive: 180_000,
+  /** The same for access point sessions, which last 30 minutes idle and cost a relayed request each. */
+  beaconKeepAlive: 600_000,
   reachability: 4_000,
   /** Overview's background poll reuses an AP's last answer this long: APs are read every second poll. */
   beaconAnswer: 8_000,

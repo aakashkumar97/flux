@@ -7,6 +7,7 @@
   import { errorText } from '../lib/errors';
   import { toast } from '../lib/toast';
   import { defaultUbusClient } from '../lib/ubus';
+  import { signInToAp } from '../lib/apSignIn';
   import { getBeaconClient } from '../lib/beaconSession';
   import { loadWireless } from '../lib/wireless';
   import { scheduleNetworks } from '../lib/wifiSchedule';
@@ -50,9 +51,14 @@
     await load();
   });
 
-  function pick(ip: string) {
+  async function pick(select: HTMLSelectElement) {
+    const ip = select.value;
+    if (ip && !(await signInToAp(ip))) {
+      select.value = target; // stays on the router it showed
+      return;
+    }
     target = ip;
-    void load();
+    await load();
   }
 </script>
 
@@ -73,15 +79,11 @@
   <div class="panel wsp-col wsp-gap">
     <div class="panel-b wsp-target">
       <label class="lbl" for="wsp-router">{tr('wifisched.router', 'Router')}</label>
-      <select id="wsp-router" value={target} onchange={(e) => pick((e.currentTarget as HTMLSelectElement).value)}>
+      <select id="wsp-router" value={target} onchange={(e) => void pick(e.currentTarget)}>
         <option value="">{tr('wifisched.thisRouter', 'This router')}</option>
         {#each monitored as m (m.ip)}
-          <option value={m.ip} disabled={!m.signedIn}>
-            {m.signedIn
-              ? tr('wifisched.monitoredAp', '{name} (Monitored AP)', { name: m.name })
-              : tr('wifisched.monitoredApSignIn', '{name} (Monitored AP, sign in on the Beacons page first)', {
-                  name: m.name
-                })}
+          <option value={m.ip}>
+            {tr('wifisched.monitoredAp', '{name} (Monitored AP)', { name: m.name })}
           </option>
         {/each}
       </select>

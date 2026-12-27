@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { signInToAp } from '../../lib/apSignIn';
+  import { forgetKnownAp } from '../../lib/knownAps';
   import { tr } from '../../lib/i18n';
   // Beacons: remove a beacon (Gateway) or leave the network (Adopted/Monitored AP), with its internet limits.
   import Modal from '../Modal.svelte';
@@ -17,7 +19,7 @@
   import { errorText } from '../../lib/errors';
   import EraseSecrets from './EraseSecrets.svelte';
   import { leaveFromHere, newPasswordProblem, sharedAdminPassword, type SharedPassword } from '../../lib/beaconErase';
-  import { managedFromNode, type MeshNode, type MeshStatus } from '../../lib/beaconsView';
+  import { type MeshNode, type MeshStatus } from '../../lib/beaconsView';
 
   interface Props {
     removeTarget: MeshNode | null;
@@ -137,14 +139,16 @@
         usedIps: meshNodes.map((x) => x.ip || '').filter(Boolean)
       });
       if (res.needsSignIn) {
-        // Nothing changed: open Manage (its sign-in panel), then the admin removes it again.
-        toast(res.message, 'info', 8000);
-        managedBeacon = managedFromNode(removeTarget, removeTarget.ip);
+        // Nothing changed: sign in, then this dialog comes back and the admin removes it again.
+        const target = removeTarget;
         removeTarget = null;
+        toast(res.message, 'info', 8000);
+        if (await signInToAp(target.ip ?? '')) openRemoveModal(target);
         return;
       }
       const kind = !res.gatewayRemoved ? 'error' : !res.remoteCleared ? 'info' : res.erased === undefined || res.erased ? 'success' : 'warning';
       toast(res.message, kind, kind === 'success' && res.erased === undefined ? undefined : 10_000);
+      if (res.gatewayRemoved) forgetKnownAp(removeTarget.mac);
       if (managedBeacon?.ip === removeTarget.ip && res.gatewayRemoved) managedBeacon = null;
       removeTarget = null;
       await load(true);

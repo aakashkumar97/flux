@@ -12,6 +12,8 @@
     led: LedCfg;
     openModeMenu: string | null;
     rowDirty: boolean;
+    /** The internet status light uses this LED, so the rule waits. */
+    taken?: boolean;
     sysfsChoices: string[];
     netDevices: LedNetDeviceOption[];
     busy: boolean;
@@ -23,6 +25,7 @@
     led = $bindable(),
     openModeMenu = $bindable(),
     rowDirty,
+    taken = false,
     sysfsChoices,
     netDevices,
     busy,
@@ -46,6 +49,11 @@
     </div>
   </div>
   <div class="panel-b">
+    {#if taken}
+      <p class="hint u-m-0-0-8">
+        {tr('ledCard.taken', 'Paused: the internet status light uses this LED. The rule comes back when you turn that off.')}
+      </p>
+    {/if}
     <div class="form-row">
       <div class="lbl">{tr('common.name', 'Name')}</div>
       <div class="ctl"><input type="text" bind:value={led.name} disabled={locked} /></div>

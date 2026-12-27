@@ -147,13 +147,26 @@ test('both routers update although flux-mesh drops the session on each of them',
   }
 });
 
-test('an AP with its own password: says it was signed out, holds the Gateway and forgets the old check', async () => {
+test('an AP with its own password is signed in again after the restart, so its update finishes too', async () => {
+  const f = fleet('pw', 'other');
+  try {
+    await login('root', 'pw');
+    await signInAllBeacons([AP], 'root', 'other');
+    const res = await applyFleetUpdates(TARGETS);
+    assert.deepEqual([res.beaconSucceeded, res.beaconFailed, res.gatewayUpdated], [[AP], [], true]);
+  } finally {
+    await f.done();
+  }
+});
+
+test('an AP whose password changed meanwhile: says it was signed out, holds the Gateway and forgets the old check', async () => {
   const f = fleet('pw', 'other');
   try {
     await login('root', 'pw');
     await signInAllBeacons([AP], 'root', 'other');
     await refreshFleetUpdateChecks();
     assert.ok(JSON.parse(localStorage.getItem(CACHE) ?? '{}')[AP], 'a check was saved');
+    f.ap.password = 'changed'; // the remembered one no longer works
     const res = await applyFleetUpdates(TARGETS);
     assert.match(res.beaconFailed[0]?.error ?? '', /signed Flux out while flux-mesh was updating/);
     assert.equal(res.gatewayUpdated, false);

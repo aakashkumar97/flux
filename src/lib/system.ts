@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { stageNetLedDark } from './netLed';
 import { call, callBatch, defaultUbusClient, getVolatileAuthCreds, setVolatileGatewayPassword, uciSet, uciAdd, uciDelete, uciApply, uciApplyRollback, UbusError, type UbusClient } from './ubus';
 import { execFile } from './exec';
 import { rebootingState } from './stores';
@@ -825,6 +826,7 @@ const LED_PREV_TRIGGER = 'flux_prev_trigger';
 const LED_PREV_DEFAULT = 'flux_prev_default';
 
 export async function setAllLeds(on: boolean): Promise<void> {
+  const light = await stageNetLedDark(!on); // the internet status light has no LED rule of its own
   const values = await getUciConfig('system').catch(() => ({}) as Record<string, UciSection>);
   let changed = false;
   for (const [id, s] of Object.entries(values)) {
@@ -847,10 +849,8 @@ export async function setAllLeds(on: boolean): Promise<void> {
     }
     changed = true;
   }
-  if (changed) {
-    await uciApply();
-    await restartLedService();
-  }
+  if (changed || light) await uciApply();
+  if (changed) await restartLedService();
 }
 
 // ---- Scheduled reboot (preserved for ui-checks.cjs) ------------------------

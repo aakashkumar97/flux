@@ -55,7 +55,7 @@
     type LimitStep
   } from '../lib/limitChanges';
   import { nodeNameOf } from '../lib/nodeNames';
-  import { signInNodeOrOpenManage } from '../lib/nodeSignIn';
+  import { signInToAp } from '../lib/apSignIn';
   import type { UbusClient } from '../lib/ubus';
   import { isIpv4 } from '../lib/validate';
   import { failText, toast } from '../lib/toast';
@@ -247,7 +247,7 @@
   }
 
   async function signIn(ip: string) {
-    if ((await signInNodeOrOpenManage(ip)) && row) await loadTarget(row.mac);
+    if ((await signInToAp(ip)) && row) await loadTarget(row.mac);
   }
   async function doKick() {
     if (!row?.ifname) return;

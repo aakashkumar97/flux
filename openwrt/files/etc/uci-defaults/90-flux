@@ -80,6 +80,7 @@ fi
 
 # On a package upgrade OpenWrt starts a new service but does not enable it, so it would be gone after a restart.
 [ -x /etc/init.d/flux-usage ] && /etc/init.d/flux-usage enable 2>/dev/null
+[ -x /etc/init.d/flux-netled ] && /etc/init.d/flux-netled enable 2>/dev/null
 
 # rpcd ACL groups (flux, flux-readonly) are installed under
 # /usr/share/rpcd/acl.d/. Assign them to a login in /etc/config/rpcd, e.g.:

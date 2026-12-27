@@ -8,7 +8,7 @@
   import { getHardwareTelemetry, type HardwareTelemetry } from '../../lib/net';
   import { portActivity, sortPorts } from '../../lib/portView';
   import { beaconAuthStates, getBeaconClient } from '../../lib/beaconSession';
-  import { signInNodeOrOpenManage } from '../../lib/nodeSignIn';
+  import { signInToAp } from '../../lib/apSignIn';
   import { stepIndex, type PortPage } from '../../lib/overview';
 
   type NodePorts = {
@@ -74,7 +74,7 @@
   }
 
   async function signInNode(ip: string) {
-    if (await signInNodeOrOpenManage(ip)) await loadNodePorts(ip, true);
+    if (await signInToAp(ip)) await loadNodePorts(ip, true);
   }
 
   /** Re-read the visible node's ports (the page poll calls this; hidden pages are never polled). */

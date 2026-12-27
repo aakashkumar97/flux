@@ -476,10 +476,10 @@ async function checkPassword(username: string, password: string): Promise<boolea
  * Check the signed-in user's password WITHOUT touching the current session (a separate, short-lived
  * probe login), then keep it in memory like a fresh sign-in does. Used after a page reload, when
  * the session survives but the memory-only password does not (e.g. to build a password-sync join
- * code). Never stored anywhere else.
+ * code). Never stored anywhere else. An empty one is asked only with `allowEmpty` (a router with no password).
  */
-export async function confirmAdminPassword(password: string): Promise<boolean> {
-  if (!password) return false;
+export async function confirmAdminPassword(password: string, allowEmpty = false): Promise<boolean> {
+  if (!password && !allowEmpty) return false;
   const username = get(session)?.username || volatileCreds?.username || 'root';
   if (MOCK_ENABLED) {
     volatileCreds = { username, password };
@@ -1017,6 +1017,8 @@ export interface CreateUbusClientOptions {
   onSessionExpired?: (ip: string) => void;
   /** Per-beacon opt-in: may the flux.ap relay fall back to plain HTTP (credentials in clear text)? */
   allowHttp?: () => boolean;
+  /** The person signed in to a router that has not proved it is one of this Gateway's access points. */
+  allowUnproven?: () => boolean;
 }
 
 /** Thrown by a beacon client when flux.ap refuses plain HTTP without the per-beacon opt-in. */
@@ -1068,7 +1070,8 @@ export function createUbusClient(options: CreateUbusClientOptions = {}): UbusCli
         body: payload,
         ...(remoteScheme ? { scheme: remoteScheme } : {}),
         timeout_ms: timeoutMs,
-        allow_http: Boolean(options.allowHttp?.())
+        allow_http: Boolean(options.allowHttp?.()),
+        allow_unproven: options.allowUnproven?.() || undefined // JSON leaves it out
       },
       { retries: 0, timeoutMs: timeoutMs + 2500 }
     );

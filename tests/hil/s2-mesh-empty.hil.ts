@@ -7,7 +7,7 @@
 // Run: npm run hil -- --project=desktop --grep @meshempty
 import { test, expect, type Page } from '@playwright/test';
 import { AP, GW, sh, shIn, uciChanges, waitFor } from './lib/router';
-import { clickIfShown, keepChanges, openBand, openRoute, signIn, toasts } from './lib/ui';
+import { clickIfShown, keepChanges, openBand, openRoute, signIn, toasts, useGatewayPassword } from './lib/ui';
 
 const main = (page: Page) => page.locator('.main');
 const raw = (ip: string) => sh(ip, 'cat /etc/config/wireless; echo .').slice(0, -1);
@@ -22,8 +22,7 @@ async function syncR2(page: Page) {
   const row = page.locator('.main tr').filter({ hasText: AP });
   await expect(row).toContainText('Out of sync', { timeout: 60_000 });
   await row.getByRole('button', { name: 'Sync now' }).click();
-  await clickIfShown(page.getByRole('button', { name: 'Use my Gateway password' }), 5000);
-  await clickIfShown(main(page).getByRole('button', { name: 'Connect', exact: true }), 5000);
+  await useGatewayPassword(page, 5000);
   // Signed in already in this tab: Sync now syncs directly, without the Sync Wi-Fi step.
   await clickIfShown(main(page).getByRole('button', { name: 'Sync Wi-Fi' }), 10_000);
   await clickIfShown(page.getByRole('dialog').getByRole('button', { name: /Sync|Continue|Confirm/ }).last(), 5000);
