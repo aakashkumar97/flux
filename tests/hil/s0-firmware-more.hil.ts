@@ -8,7 +8,7 @@
 // (it exchanges with the Adopted AP) and skips there. Unset = the Gateway, as before.
 import { test, expect, type Page } from '@playwright/test';
 import { sh, trySh, uciChanges, waitFor } from './lib/router';
-import { signIn, openRoute, clickIfShown, useGatewayPassword } from './lib/ui';
+import { signIn, openRoute, useGatewayPassword } from './lib/ui';
 import { DUT, PEER, ON_AP, COLUMN, rowId, expectColumn, gwHasAdoptedAp } from './lib/dut';
 
 test.describe.configure({ mode: 'serial' });
