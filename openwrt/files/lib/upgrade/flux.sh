@@ -69,8 +69,13 @@ flux_write_heal_stash() {
 		/usr/libexec/rpcd/flux.ap \
 		/usr/libexec/flux \
 		/usr/share/flux \
+		/etc/hotplug.d/iface/97-flux-uplink \
+		/etc/hotplug.d/iface/98-flux-mesh-guard \
 		/etc/hotplug.d/iface/99-flux-wan \
 		/etc/hotplug.d/dhcp/99-flux-newdev \
+		/etc/init.d/flux-usage \
+		/etc/init.d/flux-backhaul \
+		/etc/init.d/flux-roam \
 		/lib/upgrade/flux.sh \
 		/lib/upgrade/keep.d/flux; do
 		[ -e "$p" ] && echo "${p#/}" >> "$list"
@@ -92,6 +97,14 @@ flux_add_program_files() {
 	[ "${CONF_BACKUP_LIST:-0}" -eq 0 ] 2>/dev/null || return 0
 	[ -x /usr/share/flux/heal-trigger ] || return 0
 	mkdir -p /etc/flux 2>/dev/null || return 0
+
+	# Usage History "Save across reboots": sysupgrade does not run the shutdown scripts, so save now.
+	if [ -x /usr/libexec/flux/usage-save ]; then
+		/usr/libexec/flux/usage-save save >/dev/null 2>&1
+		find /etc/flux/usage -type f 2>/dev/null | while read -r f; do
+			grep -qxF "$f" "$conffiles" || echo "$f" >> "$conffiles"
+		done
+	fi
 
 	flux_write_heal_manifest || return 0
 	flux_write_heal_stash

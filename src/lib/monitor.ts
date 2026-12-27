@@ -4,6 +4,7 @@
 import { tr } from './i18n';
 import { DNS_ONLY_IPS, POLL_MS, PROBE_HOST, TIMEOUT_MS } from './defaults';
 import { findExternalUciChanges, uciAdd, uciApply, uciRevert, uciSet } from './ubus';
+import { csvCell } from './csv';
 import { getWan } from './net';
 import { isHostnameOrIp, isIntIn } from './validate';
 import { editCrontab, replaceMarkedCronLines } from './services';
@@ -163,7 +164,7 @@ export function validateMonitorConfig(cfg: MonitorConfig): string | null {
 }
 
 /** The two WAN fields the status line reads, from either getWan() or its fallback. */
-type WanFields = { interface?: unknown; uptimeSec?: unknown };
+type WanFields = { iface?: unknown; uptimeSec?: unknown };
 
 export function normEvent(input: unknown): WanEvent | null {
   if (!input || typeof input !== 'object') return null;
@@ -252,23 +253,17 @@ export function summarizeDowntime(events: WanEvent[], nowSec = Math.floor(Date.n
   return { outageCount, totalDowntimeSec, currentlyDown, lastOutage, availabilityPct };
 }
 
-function escapeCsvCell(v: string | number): string {
-  const s = String(v);
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 export function downtimeCsv(events: WanEvent[]): string {
   const lines = ['timestamp_iso,interface,event,source,duration_sec,ip,latency_ms'];
   for (const e of events) {
     lines.push([
-      escapeCsvCell(new Date(e.ts * 1000).toISOString()),
-      escapeCsvCell(e.iface),
-      escapeCsvCell(e.action),
-      escapeCsvCell(e.source || 'hotplug'),
-      escapeCsvCell(e.durationSec),
-      escapeCsvCell(e.ip || ''),
-      escapeCsvCell(e.latencyMs ?? '')
+      csvCell(new Date(e.ts * 1000).toISOString()),
+      csvCell(e.iface),
+      csvCell(e.action),
+      csvCell(e.source || 'hotplug'),
+      csvCell(e.durationSec),
+      csvCell(e.ip || ''),
+      csvCell(e.latencyMs ?? '')
     ].join(','));
   }
   return lines.join('\n') + '\n';
@@ -278,13 +273,13 @@ export function speedHistoryCsv(results: SpeedTestResult[]): string {
   const lines = ['timestamp_iso,backend,server,download_mbps,upload_mbps,idle_ping_ms,loaded_ping_ms'];
   for (const r of results) {
     lines.push([
-      escapeCsvCell(new Date(r.ts * 1000).toISOString()),
-      escapeCsvCell(r.backend),
-      escapeCsvCell(r.server),
-      escapeCsvCell(r.downMbps.toFixed(2)),
-      escapeCsvCell(r.upMbps.toFixed(2)),
-      escapeCsvCell(r.pingMs.toFixed(1)),
-      escapeCsvCell(r.loadedPingMs.toFixed(1))
+      csvCell(new Date(r.ts * 1000).toISOString()),
+      csvCell(r.backend),
+      csvCell(r.server),
+      csvCell(r.downMbps.toFixed(2)),
+      csvCell(r.upMbps.toFixed(2)),
+      csvCell(r.pingMs.toFixed(1)),
+      csvCell(r.loadedPingMs.toFixed(1))
     ].join(','));
   }
   return lines.join('\n') + '\n';
@@ -350,7 +345,7 @@ export async function loadMonitorSnapshot(): Promise<MonitorSnapshot> {
       results,
       job,
       wanUp: Boolean(wan?.up),
-      wanIface: String((wan as WanFields | null)?.interface || 'wan'),
+      wanIface: String((wan as WanFields | null)?.iface || 'wan'),
       wanUptimeSec: Number((wan as WanFields | null)?.uptimeSec) || 0
     };
   } catch {
@@ -366,7 +361,7 @@ export async function loadMonitorSnapshot(): Promise<MonitorSnapshot> {
       results: [],
       job: { running: false },
       wanUp: Boolean(wan?.up),
-      wanIface: String((wan as WanFields | null)?.interface || 'wan'),
+      wanIface: String((wan as WanFields | null)?.iface || 'wan'),
       wanUptimeSec: Number((wan as WanFields | null)?.uptimeSec) || 0
     };
   }

@@ -109,7 +109,7 @@ export function mismatchText(m: Mismatch): string {
     case 'open-from-internet':
       return tr('accessmap.mmOpen', 'Anyone on the internet can reach every device in {zone}.', { zone: m.zone });
     case 'forwards-in':
-      return tr('accessmap.mmForwardsIn', 'Port forwards point into the guest network {zone}.', { zone: m.zone });
+      return tr('accessmap.mmForwardsIn', 'Port forwards or firewall rules let some internet traffic into the guest network {zone}.', { zone: m.zone });
     case 'no-internet':
       return tr('accessmap.mmNoInternet', '{zone} has no internet access.', { zone: m.zone });
     case 'reaches-other':
@@ -161,7 +161,7 @@ export const OUTCOME_ICON: Record<Outcome, string> = { allowed: 'i-check', block
 
 export function endpointIcon(id: string): string {
   if (id === INTERNET) return 'i-wan';
-  if (id === ROUTER) return 'i-flux';
+  if (id === ROUTER) return 'd-router';
   return 'i-lan';
 }
 

@@ -128,14 +128,40 @@
           {tr('readyAdopt.empty', 'No standalone Flux routers found on the LAN. You can still use Join codes above.')}
         </p>
       {:else}
-        {#each nodes as n (n.ip)}
-          <div class="form-row">
-            <div class="lbl">
-              <span>{n.name || n.ip}</span>
-              <span class="hint mono">{n.ip}{n.mac ? ` · ${n.mac}` : ''}{n.version ? ` · v${n.version}` : ''}</span>
-            </div>
-            <div class="ctl ra-ctl">
-              {#if targetIp === n.ip}
+        <ul class="ra-list">
+          {#each nodes as n (n.ip)}
+            {@const pwId = `ready-adopt-pw-${n.ip.replace(/\./g, '-')}`}
+            {@const open = targetIp === n.ip}
+            <li class="ra-item" class:open>
+              <div class="ra-top">
+                <span class="ra-ic" aria-hidden="true"><Icon name="d-router" size={22} /></span>
+                <div class="ra-id">
+                  <div class="ra-name">
+                    <b>{n.name || n.ip}</b>
+                    {#if n.version}
+                      <span class="chip u-m-0">
+                        {tr('readyAdopt.version', 'Flux {version}', { version: n.version })}
+                      </span>
+                    {/if}
+                  </div>
+                  <div class="ra-addr mono">
+                    {#if n.name}<span>{n.ip}</span>{/if}
+                    {#if n.mac}<span>{n.mac}</span>{/if}
+                  </div>
+                </div>
+                {#if !open}
+                  <button
+                    class="btn sm primary ra-add"
+                    type="button"
+                    onclick={() => openForm(n.ip)}
+                    disabled={adopting || !!targetIp}
+                    aria-label={tr('readyAdopt.addNamed', 'Add {name}', { name: n.name || n.ip })}
+                  >
+                    {tr('readyAdopt.addBtn', 'Add…')}
+                  </button>
+                {/if}
+              </div>
+              {#if open}
                 <form
                   class="ra-form"
                   onsubmit={(e) => {
@@ -143,55 +169,61 @@
                     void adopt(false);
                   }}
                 >
-                  <div class="seg ra-seg" role="group" aria-label={tr('readyAdopt.modeLabel', 'Add as')}>
-                    <button
-                      type="button"
-                      class:active={mode === 'adopt'}
-                      aria-pressed={mode === 'adopt'}
-                      disabled={adopting}
-                      onclick={() => (mode = 'adopt')}
-                    >
-                      {tr('readyAdopt.modeAdopt', 'Adopted AP')}
+                  <div class="ra-field">
+                    <span class="ra-lbl" id="{pwId}-mode">{tr('readyAdopt.modeLabel', 'Add as')}</span>
+                    <div class="seg seg-inline" role="group" aria-labelledby="{pwId}-mode">
+                      <button
+                        type="button"
+                        class:active={mode === 'adopt'}
+                        aria-pressed={mode === 'adopt'}
+                        disabled={adopting}
+                        onclick={() => (mode = 'adopt')}
+                      >
+                        {tr('readyAdopt.modeAdopt', 'Adopted AP')}
+                      </button>
+                      <button
+                        type="button"
+                        class:active={mode === 'monitor'}
+                        aria-pressed={mode === 'monitor'}
+                        disabled={adopting}
+                        onclick={() => (mode = 'monitor')}
+                      >
+                        {tr('readyAdopt.modeMonitor', 'Monitored AP')}
+                      </button>
+                    </div>
+                    <p class="hint ra-note" aria-live="polite">
+                      {mode === 'adopt'
+                        ? tr('readyAdopt.adoptNote', 'Broadcasts your Wi-Fi and takes its settings from this Gateway.')
+                        : tr(
+                            'readyAdopt.monitorNote',
+                            'Keeps its own Wi-Fi and settings; you only watch it from here.'
+                          )}
+                    </p>
+                  </div>
+                  <div class="ra-field">
+                    <label class="ra-lbl" for={pwId}>
+                      {tr('readyAdopt.pwLabel', 'Root password of {name}', { name: n.name || n.ip })}
+                    </label>
+                    <PasswordInput
+                      id={pwId}
+                      bind:value={pw}
+                      placeholder={tr('readyAdopt.pwPlaceholder', 'Root password (blank if none)')}
+                      autocomplete="new-password"
+                    />
+                  </div>
+                  <div class="ra-actions">
+                    <button class="btn sm" type="button" onclick={closeForm} disabled={adopting}>
+                      {tr('common.cancel', 'Cancel')}
                     </button>
-                    <button
-                      type="button"
-                      class:active={mode === 'monitor'}
-                      aria-pressed={mode === 'monitor'}
-                      disabled={adopting}
-                      onclick={() => (mode = 'monitor')}
-                    >
-                      {tr('readyAdopt.modeMonitor', 'Monitored AP')}
+                    <button class="btn sm primary" type="submit" disabled={adopting}>
+                      {adopting ? tr('readyAdopt.adding', 'Adding…') : tr('readyAdopt.confirmAdd', 'Add')}
                     </button>
                   </div>
-                  <label class="sr-only" for="ready-adopt-pw-{n.ip.replace(/\./g, '-')}">
-                    {tr('readyAdopt.pwLabel', 'Root password of {name}', { name: n.name || n.ip })}
-                  </label>
-                  <PasswordInput
-                    id="ready-adopt-pw-{n.ip.replace(/\./g, '-')}"
-                    bind:value={pw}
-                    placeholder={tr('readyAdopt.pwPlaceholder', 'Root password (blank if none)')}
-                    autocomplete="new-password"
-                  />
-                  <button class="btn sm primary" type="submit" disabled={adopting}>
-                    {adopting ? tr('readyAdopt.adding', 'Adding…') : tr('readyAdopt.confirmAdd', 'Add')}
-                  </button>
-                  <button class="btn sm" type="button" onclick={closeForm} disabled={adopting}>
-                    {tr('common.cancel', 'Cancel')}
-                  </button>
                 </form>
-              {:else}
-                <button
-                  class="btn sm primary"
-                  type="button"
-                  onclick={() => openForm(n.ip)}
-                  disabled={adopting || !!targetIp}
-                >
-                  {tr('readyAdopt.addBtn', 'Add…')}
-                </button>
               {/if}
-            </div>
-          </div>
-        {/each}
+            </li>
+          {/each}
+        </ul>
       {/if}
     </div>
   </div>
@@ -219,11 +251,8 @@
   .ra-refresh {
     margin-left: auto;
   }
-  .ra-seg {
-    margin: 0;
-  }
   .ra-lead {
-    margin: 0 0 10px;
+    margin: 0 0 14px;
   }
   .ra-empty {
     margin: 0;
@@ -231,16 +260,108 @@
   .ra-skel {
     height: 44px;
   }
-  .ra-ctl {
-    justify-content: flex-end;
-    gap: 8px;
+  .ra-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ra-item {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    padding: 13px 15px;
+    transition: border-color 0.12s;
+  }
+  .ra-item.open {
+    border-color: var(--accent);
+  }
+  .ra-top {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+  .ra-ic {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .ra-id {
+    flex: 1;
+    min-width: 0;
+  }
+  .ra-name {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 14.5px;
+    overflow-wrap: anywhere;
+  }
+  .ra-name b {
+    font-weight: 600;
+  }
+  .ra-addr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .ra-addr span {
+    white-space: nowrap;
+  }
+  .ra-add {
+    flex: 0 0 auto;
   }
   .ra-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 14px 24px;
+    margin-top: 13px;
+    padding-top: 13px;
+    border-top: 1px solid var(--line);
+  }
+  .ra-lbl {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ra-note {
+    margin: 6px 0 0;
+  }
+  .ra-actions {
+    grid-column: 1 / -1;
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
     justify-content: flex-end;
+    gap: 8px;
+  }
+  .ra-field {
+    min-width: 0;
+  }
+  .ra-field :global(.pw-wrap) {
+    max-width: 100%;
+  }
+  @media (max-width: 480px) {
+    .ra-top {
+      flex-wrap: wrap;
+    }
+    .ra-add,
+    .ra-actions .btn {
+      flex: 1 1 100%;
+    }
+    .ra-actions {
+      flex-wrap: wrap-reverse;
+    }
   }
 </style>

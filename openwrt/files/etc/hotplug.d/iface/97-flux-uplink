@@ -1,0 +1,21 @@
+#!/bin/sh
+# An interface went down: if it rides on a Wi-Fi client and netifd leaves it off although the Wi-Fi is
+# connected (OpenWrt 25.12.7, HW-22), bring it back. The reasons are in /usr/libexec/flux/uplink-revive.uc.
+[ "$ACTION" = "ifdown" ] && [ -x /usr/libexec/flux/uplink-revive.uc ] || exit 0
+case "$INTERFACE" in "" | *[!a-zA-Z0-9_]* | loopback) exit 0 ;; esac
+# Only interfaces a Wi-Fi client (mode sta) is attached to.
+sta=0
+for s in $(uci -q show wireless | sed -n "s/^\(wireless\.[^.]*\)\.mode='sta'$/\1/p"); do
+	for n in $(uci -q get "$s.network"); do [ "$n" = "$INTERFACE" ] && sta=1; done
+done
+[ "$sta" = 1 ] || exit 0
+
+mkdir -p /var/lock
+# One runs and one waits: the restart itself, and a second change while one runs, send this event again.
+(
+	flock -n 8 || exit 0
+	flock 9
+	flock -u 8
+	exec /usr/libexec/flux/uplink-revive.uc watch "$INTERFACE" 8>&-
+) 8>"/var/lock/flux-uplink-$INTERFACE.next" 9>"/var/lock/flux-uplink-$INTERFACE" </dev/null >/dev/null 2>&1 &
+exit 0

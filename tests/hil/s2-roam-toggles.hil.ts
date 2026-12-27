@@ -4,7 +4,7 @@
 //  R2 (uci + runtime). Both on again (R2 trusted → synced by itself) → usteer byte-exact and wireless with
 //  the same options and values on R1 and R2 (ieee80211r comes back at the end of its section). flux.mesh.roaming_pref records the explicit choice (by design).
 import { test, expect, type Page } from '@playwright/test';
-import { GW, AP, sh, uciGet, uciChanges, uciEquivalent, waitFor } from './lib/router';
+import { GW, AP, sh, uciGet, uciChanges, uciParse, waitFor } from './lib/router';
 import { signIn, openRoute, clickIfShown } from './lib/ui';
 
 // usteer restarts on every steering save/sync: its ubus object is briefly "Not found", so read {} and retry.
@@ -25,6 +25,7 @@ test.beforeAll(() => {
   expect(Number(ft(GW)), 'R1 runs 802.11r at the start').toBeGreaterThan(0);
 });
 test.afterAll(() => {
+  if (!r1.wireless || !r2.wireless) return; // beforeAll stopped before the copies: nothing was changed
   for (const [ip, s] of [[GW, r1], [AP, r2]] as const) {
     for (const c of ['wireless', 'usteer'] as const) {
       if (sh(ip, `uci export ${c}`) !== s[c]) {
@@ -75,7 +76,18 @@ test('@mutate @s2r2 S2-R2 Band Steering + Seamless roaming off/on on the Gateway
   expect(await waitFor(() => Number(ft(GW)) > 0 && Number(ft(AP)) > 0, 180_000, 3000), '802.11r back on R1 and R2').toBe(true);
   expect(await waitFor(() => Number(rt(GW).band_steering_threshold) === 5 && Number(rt(AP).band_steering_threshold) === 5, 120_000, 3000), 'band steering back on both').toBe(true);
   for (const [ip, s] of [[GW, r1], [AP, r2]] as const) {
-    expect(await waitFor(() => uciEquivalent(sh(ip, 'uci export wireless'), s.wireless), 120_000, 3000), `${ip} wireless: same options and values`).toBe(true);
+    // An AP adopted by an older Flux has no 802.11v yet: the first sync turns it on. Nothing else may differ.
+    const lines = (exp: string) => uciParse(exp).map((sec) => sec.split(' ; '));
+    const flat = (exp: string) => lines(exp).flatMap(([head, ...o]) => o.map((l) => `${head} ; ${l}`));
+    const was = flat(s.wireless);
+    const extra = () => flat(sh(ip, 'uci export wireless')).filter((l) => !was.includes(l));
+    const lost = () => { const now = flat(sh(ip, 'uci export wireless')); return was.filter((l) => !now.includes(l)); };
+    const allowed = (l: string) => ip === AP && / ; option (bss_transition|ieee80211v)='1'$/.test(l);
+    const same = await waitFor(() => lost().length === 0 && extra().every(allowed), 120_000, 3000);
+    // Names of the options only: values can be passwords.
+    const names = (l: string[]) => l.map((x) => x.replace(/=.*$/, '')).join(', ');
+    if (!same || extra().length) console.log(`S2-R2 ${ip} wireless added: ${names(extra()) || '-'}; missing: ${names(lost()) || '-'}`);
+    expect(same, `${ip} wireless: same options and values`).toBe(true);
     if (sh(ip, 'uci export wireless') !== s.wireless) console.log(`S2-R2 ${ip} wireless: only option order differs`);
     // U-MESH-ROAM: a Flux save writes the firmness explicitly (usteer's default 3 is not Flux's 1), so the first
     // save on an older setup adds `aggressiveness` at the value usteer was already running; nothing else differs.

@@ -18,13 +18,26 @@ export const SSH_OPTS = [
   ...(existsSync(HIL_KEY) ? ['-i', HIL_KEY] : [])
 ];
 
+/**
+ * Never write an EMPTY config to a router. An afterAll also runs when its beforeAll failed, so its "before" copy
+ * may still be '': on 2026-12-26 that emptied wireless + usteer on both lab routers. Every restore goes through
+ * sh() / shIn(), so it is refused here, before anything is sent.
+ */
+export function assertNotEmptyConfig(cmd: string, input?: string) {
+  const emptyHeredoc = /(?:uci (?:-\S+ )*import \S+|>\s*\/etc\/config\/\S+)\s*<<\s*'?EOF'?\n\s*EOF/.test(cmd);
+  const emptyStdin = input !== undefined && !input.trim() && /uci (?:-\S+ )*import|>\s*\/etc\/config\//.test(cmd);
+  if (emptyHeredoc || emptyStdin) throw new Error(`Refused: this would write an empty config to the router (no copy was taken): ${cmd.slice(0, 80)}`);
+}
+
 /** Run a shell command on the router; throws with stderr on a non-zero exit. */
 export function sh(ip: string, cmd: string, timeoutMs = 60_000): string {
+  assertNotEmptyConfig(cmd);
   return execFileSync('ssh', [...SSH_OPTS, `root@${ip}`, cmd], { encoding: 'utf8', timeout: timeoutMs }).trimEnd();
 }
 
 /** Run a shell command on the router with `input` on its stdin (e.g. a `uci import` snapshot). */
 export function shIn(ip: string, cmd: string, input: string, timeoutMs = 60_000): string {
+  assertNotEmptyConfig(cmd, input);
   return execFileSync('ssh', [...SSH_OPTS, `root@${ip}`, cmd], { encoding: 'utf8', timeout: timeoutMs, input }).trimEnd();
 }
 
@@ -134,3 +147,13 @@ export function uciParse(exp: string): string[] {
   return out;
 }
 export const uciEquivalent = (a: string, b: string): boolean => JSON.stringify(uciParse(a)) === JSON.stringify(uciParse(b));
+
+/** The router's own main Wi-Fi on a radio (`wireless.<section>`): the first access point on network lan. */
+export function mainWifi(ip: string, radio = 'radio0'): string {
+  const script = `for s in $(uci show wireless | sed -n 's/^wireless\\.\\([^.]*\\)=wifi-iface$/\\1/p'); do
+    [ "$(uci -q get wireless.$s.device)" = ${radio} ] && [ "$(uci -q get wireless.$s.mode)" = ap ] && [ "$(uci -q get wireless.$s.network)" = lan ] && { echo $s; break; }
+  done; true`;
+  const section = sh(ip, script).trim();
+  if (!section) throw new Error(`${ip}: no main Wi-Fi on ${radio}`);
+  return `wireless.${section}`;
+}

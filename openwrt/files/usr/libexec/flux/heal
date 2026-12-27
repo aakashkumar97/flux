@@ -8,6 +8,7 @@
 
 MANIFEST="${FLUX_HEAL_MANIFEST:-/etc/flux/heal-manifest.json}"
 REPORT="${FLUX_HEAL_REPORT:-/etc/flux/heal-report.json}"
+ROOT="${FLUX_HEAL_ROOT:-}"
 WAIT=0
 DRY_RUN=0
 for arg in "$@"; do
@@ -185,6 +186,18 @@ EOW
 $REINSTALLED
 EOW
 }
+
+# apk keeps an existing file under /etc that differs from its own and writes the new one beside it as
+# <name>.apk-new. Here those are the files the heal trigger unpacked: a newer Flux would run with the old
+# service, and hotplug would run both copies. The package's file wins; the services pick it up when they next start.
+adopt_package_files() {
+	local f
+	for f in "$ROOT"/etc/hotplug.d/*/*-flux-*.apk-new "$ROOT"/etc/init.d/flux-*.apk-new; do
+		[ -f "$f" ] && mv -f "$f" "${f%.apk-new}"
+	done
+	return 0
+}
+[ -n "$REINSTALLED" ] && adopt_package_files
 
 if [ -z "$REMAINING" ]; then
 	restore_world

@@ -17,7 +17,8 @@ test('HW-56: an unchanged main SSID gets no write (no 802.11r turned on)', async
   const r = createMockRouter({ uci: { wireless: wl() } });
   try {
     const radios = await loadWireless();
-    const r24 = radios.filter((x) => x.band === '2g');
+    const r24 = radios.filter((x) => x.band === '24');
+    assert.equal(r24.length, 1);
     await stagePrimarySsidAcrossRadios(r24, 'Home-24', 'sae-mixed', 'Secret123!abc', undefined, radios);
     assert.equal(sets(r).filter((c) => (c.params as { section?: string }).section === 'a24').length, 0);
     assert.equal(r.uci.wireless.a24.ieee80211r, undefined);
@@ -31,7 +32,7 @@ test('HW-56: a renamed SSID is still written (with the wizard defaults), the oth
   try {
     const radios = await loadWireless();
     await stagePrimarySsidAcrossRadios(radios, 'Home-24', 'sae-mixed', 'Secret123!abc', undefined, radios);
-    assert.equal(r.uci.wireless.a5.ssid, 'Home-24', 'All combined renames the 5 GHz band');
+    assert.equal(r.uci.wireless.a5.ssid, 'Home-24', 'All unified renames the 5 GHz band');
     assert.equal(r.uci.wireless.a5.ieee80211r, '1');
     assert.equal(r.uci.wireless.a24.ieee80211r, undefined, 'the matching 2.4 GHz band is left alone');
   } finally {

@@ -24,7 +24,7 @@
 
   <button type="button" class="ap-mode" class:on={card === 'wired'} onclick={() => (card = 'wired')}>
     <div class="ap-mode-top">
-      <span class="hcard-ic tone-cyan" aria-hidden="true"><Icon name="i-lan" size={18} /></span>
+      <span class="hcard-ic tone-cyan" aria-hidden="true"><Icon name="i-port" size={18} /></span>
       <strong>{tr('apModeCards.wiredAccessPoint', 'Wired Access Point')}</strong>
       {#if currentMode === 'wired_ap'}<span class="ap-tag">{tr('common.active', 'Active')}</span>{/if}
     </div>

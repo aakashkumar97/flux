@@ -19,7 +19,7 @@
       'This access point hands out no addresses and passes its devices’ traffic on to the Gateway, so a pause, block, schedule or speed limit set here would not take effect. Rules already here can still be turned off or removed.'
     )}
     {#if gwUrl}
-      <a href={gwUrl} target="_blank" rel="noopener">{tr('parentalOnGateway.open', 'Open the Gateway ({gatewayIp}) ↗', { gatewayIp: gwIp })}</a>
+      <a href={gwUrl} target="_blank" rel="noopener">{tr('parentalOnGateway.openLink', 'Open the Gateway ({gatewayIp})', { gatewayIp: gwIp })} <Icon name="i-external" size={12} /></a>
     {/if}
   </div>
 </div>

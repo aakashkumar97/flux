@@ -245,6 +245,21 @@ function buildPeopleRules(sections) {
 	return rules;
 }
 
+// Sets and limits the rules refer to (written before the chain in the table).
+let objects = [];
+
+// Download limit. The packets to a device carry its IP address, not its MAC address, and a device keeps
+// changing its IPv6 addresses. So the firewall notes the source address of every IPv6 packet the device
+// (its MAC address) sends to the internet: the answers go to exactly these. One limit for both families.
+function addDownloadLimit(rules, r, id) {
+	let l = mbpsToNftLimit(r.down);
+	push(objects, `\tlimit dl_${id} {\n\t\trate over ${l.kbps} kbytes/second burst ${l.burst} kbytes\n\t}`);
+	push(objects, `\tset ip6_${id} {\n\t\ttype ipv6_addr\n\t\tsize 256\n\t\tflags dynamic,timeout\n\t\ttimeout 1h\n\t}`);
+	push(rules, `\t\tether saddr ${r.mac} ip6 saddr != fe80::/10 update @ip6_${id} { ip6 saddr }`);
+	push(rules, `\t\tip6 daddr @ip6_${id} limit name "dl_${id}" drop`);
+	if (isIpv4(r.ip)) push(rules, `\t\tip daddr ${r.ip} limit name "dl_${id}" drop`);
+}
+
 function buildRules(sections) {
 	let rules = buildPeopleRules(sections);
 	let limits = [];
@@ -267,10 +282,12 @@ function buildRules(sections) {
 		return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
 	});
 
+	let used = {};
 	for (let r in limits) {
-		if (r.down != null && isIpv4(r.ip)) {
-			let l = mbpsToNftLimit(r.down);
-			push(rules, `\t\tip daddr ${r.ip} limit rate over ${l.kbps} kbytes/second burst ${l.burst} kbytes drop`);
+		if (r.down != null) {
+			let id = replace(r.mac, /:/g, '');
+			used[id] = (used[id] || 0) + 1;
+			addDownloadLimit(rules, r, used[id] > 1 ? `${id}_${used[id]}` : id);
 		}
 		if (r.up != null) {
 			let l = mbpsToNftLimit(r.up);
@@ -302,6 +319,7 @@ if (!length(rules)) {
 let nftText = join('\n', [
 	'destroy table inet flux',
 	'table inet flux {',
+	...objects,
 	'\tchain forward {',
 	'\t\ttype filter hook forward priority filter - 1; policy accept;',
 	...rules,

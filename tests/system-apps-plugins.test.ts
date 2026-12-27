@@ -285,7 +285,7 @@ test('firmware.ts handles upload, upgrade_test/start/clean, backup/restore, keep
     capabilities.set({
       probed: true, objects: { 'rpc-sys': { factory: {} } },
       hasIwinfo: false, hasLuciRpc: true, hasLuci: true, hasRc: true, hasRpcSys: true,
-      hasMesh: false, hasMwan3: false, hasHostapd: false, pm: 'apk',
+      hasMesh: false, hasMonitor: false, hasMwan3: false, hasHostapd: false, pm: 'apk',
       bins: { wg: false, traceroute: false, nslookup: false, dmesg: false, ping: true, etherwake: false }
     });
 
@@ -436,7 +436,7 @@ test('qr.ts, plugins.ts, and nav.ts maintain QR payloads, plugin nav merging, an
   for (const p of QUICK_PAGES) {
     assert.match(pageVisual(p.id).icon, /^i-/);
   }
-  assert.equal(pageVisual('iot').icon, 'i-cpu');
+  assert.equal(pageVisual('iot').icon, 'i-smart-home');
   assert.equal(pageVisual('guest').tone, 'good');
 
   // Global search matches both tab names and full page titles (e.g. "Operation Mode" & "Access Point")

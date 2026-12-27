@@ -139,7 +139,7 @@ test('C-59 meshSync: removal reports failure when the Gateway could not drop the
   }
   assert.match(
     src('src/screens/Beacons.svelte'),
-    /res\.gatewayRemoved \? \(res\.remoteCleared \? 'success' : 'info'\) : 'error'/
+    /!res\.gatewayRemoved \? 'error' : !res\.remoteCleared \? 'info'/
   );
 });
 
@@ -298,5 +298,5 @@ test('C-55 Software screen offers a Gateway-only override after a held update', 
   assert.match(sw, /\{ overrideHold \}/);
   assert.match(sw, /confirmTargets = \[heldGateway\]/);
   assert.match(sw, /Update Gateway anyway/);
-  assert.match(sw, /onConfirm=\{\(\) => executeFleetUpdate\(\)\}/, 'the click event must not become overrideHold');
+  assert.match(sw, /onConfirm=\{\(\) => void executeFleetUpdate\(\)\}/, 'the click event must not become overrideHold');
 });

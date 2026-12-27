@@ -5,7 +5,8 @@ import type { DeviceStatus, InterfaceStatus, UciSection } from './schemas';
 
 export type DeviceKind =
   | 'd-phone' | 'd-laptop' | 'd-desktop' | 'd-tv' | 'd-game'
-  | 'd-speaker' | 'd-tablet' | 'd-printer' | 'd-router' | 'd-cloud' | 'd-generic';
+  | 'd-speaker' | 'd-tablet' | 'd-printer' | 'd-router' | 'd-cloud' | 'd-generic'
+  | 'd-camera' | 'd-watch' | 'd-nas' | 'd-iot';
 
 export type Band = '5' | '24' | '6' | 'wired' | '?';
 
@@ -72,6 +73,10 @@ export interface TopologyScope {
 export const MAC_RE = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 
 const NAME_RULES: [RegExp, DeviceKind][] = [
+  [/camera|\bcam\b|doorbell|reolink|hikvision|dahua|\barlo\b/i, 'd-camera'],
+  [/watch/i, 'd-watch'],
+  [/\bnas\b|synology|diskstation|qnap|truenas/i, 'd-nas'],
+  [/shelly|tasmota|sonoff|\besp(32|8266|[_-][0-9a-f]{4,})|\bbulb\b|\blamp\b|\bhue\b|smart[ _-]?plug|thermostat/i, 'd-iot'],
   [/iphone|galaxy|pixel|phone|oneplus|xiaomi|redmi/i, 'd-phone'],
   [/ipad|tablet|\btab\b/i, 'd-tablet'],
   [/macbook|laptop|thinkpad|notebook/i, 'd-laptop'],

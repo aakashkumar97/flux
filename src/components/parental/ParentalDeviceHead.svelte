@@ -50,12 +50,11 @@
 </script>
 
 <div
-  class="detail big"
-  style="display:flex;gap:13px;align-items:center;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line-soft);margin-bottom:6px"
+  class="detail big u-flex u-gap-13 u-items-center u-flex-wrap u-pb-16 u-border-bottom-1-solid-line-soft u-mb-6"
 >
   <div class="devicon"><Icon name={sel.kind} size={24} /></div>
-  <div style="min-width:0;flex:1 1 200px">
-    <b style="font-size:15px">{sel.name}</b>
+  <div class="u-min-w-0 u-flex-1-1-200">
+    <b class="u-fs-15">{sel.name}</b>
     <div class="hint mono">{sel.mac} · {sel.ip}</div>
     {#if apName || badges.length}
       <div class="dev-flags">
@@ -91,7 +90,7 @@
         disabled={busy || !canEdit || ($monitoredDhcpOff && !blocked)}
         title={$monitoredDhcpOff && !blocked ? tr('parentalOnGateway.title', 'Parental rules are set on the Gateway.') : undefined}
       >
-        <Icon name="i-shield" size={15} />
+        <Icon name={blocked ? 'i-shield' : 'i-ban'} size={15} />
         {blocked ? tr('parentalDeviceHead.unblockInternet', 'Unblock Internet') : tr('parentalDeviceHead.blockInternet', 'Block Internet')}
       </button>
     </div>

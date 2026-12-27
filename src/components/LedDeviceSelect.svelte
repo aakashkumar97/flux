@@ -3,23 +3,33 @@
   import Icon from './Icon.svelte';
   import type { LedNetDeviceKind, LedNetDeviceOption } from '../lib/system';
 
-  export let value: string = '';
-  export let options: LedNetDeviceOption[] = [];
-  export let disabled: boolean = false;
-  export let ariaLabel: string = 'Device';
-  export let minWidth: string = '240px';
+  interface Props {
+    value?: string;
+    options?: LedNetDeviceOption[];
+    disabled?: boolean;
+    ariaLabel?: string;
+    minWidth?: string;
+  }
 
-  let open = false;
-  let rootEl: HTMLDivElement | null = null;
-  let customDraft = '';
+  let {
+    value = $bindable(''),
+    options = [],
+    disabled = false,
+    ariaLabel = 'Device',
+    minWidth = '240px'
+  }: Props = $props();
 
-  $: matched = options.find((o) => o.value === value);
+  let open = $state(false);
+  let rootEl = $state<HTMLDivElement | null>(null);
+  let customDraft = $state('');
+
+  let matched = $derived(options.find((o) => o.value === value));
 
   function iconFor(kind?: LedNetDeviceKind): string {
     if (kind === 'bridge') return 'i-bridge';
-    if (kind === 'switch' || kind === 'port' || kind === 'eth') return 'i-switch';
-    if (kind === 'wifi') return 'i-ext';
-    if (kind === 'vlan') return 'i-lan';
+    if (kind === 'switch') return 'i-switch';
+    if (kind === 'wifi') return 'i-wifi';
+    if (kind === 'vlan') return 'i-segments';
     return 'i-port';
   }
 
@@ -53,10 +63,10 @@
 </script>
 
 <svelte:window
-  on:click={(e) => {
+  onclick={(e) => {
     if (open && rootEl && !rootEl.contains(e.target as Node)) open = false;
   }}
-  on:keydown={(e) => {
+  onkeydown={(e) => {
     if (e.key === 'Escape' && open) open = false;
   }}
 />
@@ -69,7 +79,7 @@
     aria-label={ariaLabel}
     aria-haspopup="listbox"
     aria-expanded={open}
-    on:click={toggleOpen}
+    onclick={toggleOpen}
   >
     <span class="dev-val">
       {#if !value}
@@ -82,7 +92,7 @@
         <span class="dev-lbl mono">{value}</span>
       {/if}
     </span>
-    <span class="dev-caret" aria-hidden="true">▾</span>
+    <span class="dev-caret" aria-hidden="true"><Icon name="i-chevron" size={14} /></span>
   </button>
 
   {#if open}
@@ -93,7 +103,7 @@
         aria-selected={value === ''}
         class="dev-opt"
         class:active={value === ''}
-        on:click={() => selectValue('')}
+        onclick={() => selectValue('')}
       >
         <em class="muted">{tr('ledDeviceSelect.unspecified', 'unspecified')}</em>
       </button>
@@ -105,7 +115,7 @@
           aria-selected={value === opt.value}
           class="dev-opt"
           class:active={value === opt.value}
-          on:click={() => selectValue(opt.value)}
+          onclick={() => selectValue(opt.value)}
         >
           <span class="dev-ico"><Icon name={iconFor(opt.kind)} size={15} /></span>
           <span class="dev-lbl">{opt.label}</span>
@@ -118,8 +128,8 @@
           class="dev-custom-in"
           placeholder={tr('ledDeviceSelect.custom', '-- custom --')}
           value={customDraft}
-          on:input={onCustomInput}
-          on:keydown={onCustomKeydown}
+          oninput={onCustomInput}
+          onkeydown={onCustomKeydown}
           aria-label={tr('ledDeviceSelect.customNetworkDevice', 'Custom network device')}
         />
       </div>
@@ -140,7 +150,7 @@
   .dev-val { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
   .dev-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dev-ico { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--muted); }
-  .dev-caret { flex-shrink: 0; color: var(--muted); font-size: 12px; }
+  .dev-caret { display: inline-flex; flex-shrink: 0; color: var(--muted); }
   .muted { color: var(--muted); font-style: italic; }
   .dev-pop {
     position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(440px, 92vw); z-index: 45;

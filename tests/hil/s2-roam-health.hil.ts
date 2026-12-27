@@ -6,7 +6,7 @@
 //  4. Card "All good" again; R1 + R2 wireless / usteer / flux byte-exact.
 // Needs R1 = Gateway, R2 = Adopted AP. Run: npm run hil -- --project=desktop --grep @rhealth
 import { test, expect, type Page } from '@playwright/test';
-import { AP, GW, sh, shIn, uciChanges, uciGet, waitFor } from './lib/router';
+import { AP, GW, sh, shIn, uciChanges, uciGet, waitFor, mainWifi } from './lib/router';
 import { clickIfShown, keepChanges, openRoute, signIn, toasts } from './lib/ui';
 
 const main = (page: Page) => page.locator('.main');
@@ -30,7 +30,8 @@ test('@mutate @rhealth RH1 Roaming health: healthy, broken k/v + usteer network 
   const r2 = snap(AP);
   expect(uciChanges(GW), 'R1 clean').toBe('');
   expect(uciChanges(AP), 'R2 clean').toBe('');
-  const ssid5 = uciGet(GW, 'wireless.default_radio1.ssid');
+  const gw5 = mainWifi(GW, 'radio1');
+  const ssid5 = uciGet(GW, `${gw5}.ssid`);
   try {
     // 1. Healthy.
     expect(await waitFor(() => peers(GW).includes(AP), 60_000), 'R1 usteer hears R2').toBe(true);
@@ -40,7 +41,7 @@ test('@mutate @rhealth RH1 Roaming health: healthy, broken k/v + usteer network 
     console.log(`RH1 healthy: ${(await card(page).innerText()).replace(/\s+/g, ' ')}`);
 
     // 2. Break on R1 (as a hand edit or another tool would).
-    sh(GW, "uci set wireless.default_radio1.ieee80211k='0'; uci set usteer.@usteer[0].network='wan'; uci commit wireless; uci commit usteer; wifi reload; /etc/init.d/usteer restart; true", 90_000);
+    sh(GW, `uci set ${gw5}.ieee80211k='0'; uci set usteer.@usteer[0].network='wan'; uci commit wireless; uci commit usteer; wifi reload; /etc/init.d/usteer restart; true`, 90_000);
     expect(await waitFor(() => !/=1/.test(rrm5()), 90_000), 'hostapd 5 GHz runs without 802.11k').toBe(true);
     await healthRefresh(page);
     await expect(card(page)).toContainText(`Roaming help (802.11k/v) off on "${ssid5}"`);
@@ -70,7 +71,7 @@ test('@mutate @rhealth RH1 Roaming health: healthy, broken k/v + usteer network 
     console.log(`RH1 fix: ${[...seen].join(' | ')}`);
     expect([...seen].some((t) => /^Roaming fixed/.test(t)), 'fix reported done').toBe(true);
 
-    expect(uciGet(GW, 'wireless.default_radio1.ieee80211k'), 'R1 uci 802.11k on').toBe('1');
+    expect(uciGet(GW, `${gw5}.ieee80211k`), 'R1 uci 802.11k on').toBe('1');
     expect(uciGet(GW, 'usteer.@usteer[0].network'), 'R1 usteer on the LAN').toBe('lan');
     expect(await waitFor(() => /=1/.test(rrm5()), 120_000, 3000), 'R1 hostapd 5 GHz runs 802.11k again').toBe(true);
     expect(await waitFor(() => peers(GW).includes(AP), 120_000, 3000), 'R1 usteer hears R2 again').toBe(true);
@@ -101,4 +102,20 @@ test('@mutate @rhealth RH1 Roaming health: healthy, broken k/v + usteer network 
     for (const f of FILES) expect(raw(ip, f), `${ip} ${f} byte-exact`).toBe(s[f]);
   }
   expect(await waitFor(() => peers(GW).includes(AP), 120_000, 3000), 'R1 usteer hears R2 at the end').toBe(true);
+});
+
+test('@mutate @rname RN1 A radio restart on the Gateway: usteer has the name of every network again without a browser', async () => {
+  test.setTimeout(240_000);
+  const names = (ip: string, method: 'local_info' | 'remote_info') =>
+    Object.values(JSON.parse(sh(ip, `ubus call usteer ${method} 2>/dev/null || echo {}`)) as Record<string, { ssid: string }>).map((n) => n.ssid);
+  const before = raw(GW, 'wireless');
+  // R1's 5 GHz radio also carries its Wi-Fi uplink, so its access point starts after hostapd registered it.
+  expect(await waitFor(() => names(GW, 'local_info').length === 2 && !names(GW, 'local_info').includes(''), 60_000), 'healthy at the start').toBe(true);
+  sh(GW, `ubus call network.wireless down '{"device":"radio1"}'; sleep 1; ubus call network.wireless up '{"device":"radio1"}'`);
+  const lost = await waitFor(() => names(GW, 'local_info').includes(''), 15_000, 500);
+  console.log(`RN1 the name was ${lost ? 'missing after the restart, as expected' : 'never missing this time'}`);
+  expect(await waitFor(() => names(GW, 'local_info').length === 2 && !names(GW, 'local_info').includes(''), 60_000, 1000), 'R1 knows both names').toBe(true);
+  expect(await waitFor(() => names(AP, 'remote_info').length === 2 && !names(AP, 'remote_info').includes(''), 60_000, 1000), 'R2 hears both names').toBe(true);
+  expect(raw(GW, 'wireless'), 'no setting changed').toBe(before);
+  expect(await waitFor(() => sh(GW, 'ping -c1 -W2 1.0.0.1 >/dev/null && echo ok || echo no') === 'ok', 60_000), 'internet back').toBe(true);
 });

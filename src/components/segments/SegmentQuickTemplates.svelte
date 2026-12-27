@@ -83,6 +83,8 @@
     font-size: 15px;
   }
   .seg-tag {
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: 11.5px;
     font-weight: 700;
     font-family: var(--font-body);

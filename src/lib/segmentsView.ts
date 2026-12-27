@@ -20,7 +20,7 @@ export const QUICK_TEMPLATES: QuickTemplate[] = [
     icon: 'i-guest',
     tone: 'tone-good'
   },
-  { key: 'iot', title: 'IoT', tag: 'VLAN 20', blurb: 'Smart home · one-way LAN', icon: 'i-cpu', tone: 'tone-warn' },
+  { key: 'iot', title: 'IoT', tag: 'VLAN 20', blurb: 'Smart home · one-way LAN', icon: 'i-smart-home', tone: 'tone-warn' },
   {
     key: 'kids',
     title: 'Kids',
@@ -34,7 +34,7 @@ export const QUICK_TEMPLATES: QuickTemplate[] = [
     title: 'Cameras',
     tag: 'VLAN 40',
     blurb: 'No internet · local only',
-    icon: 'i-eye',
+    icon: 'i-camera',
     tone: 'tone-crit'
   },
   {
@@ -45,7 +45,7 @@ export const QUICK_TEMPLATES: QuickTemplate[] = [
     icon: 'i-services',
     tone: 'tone-cyan'
   },
-  { key: 'custom', title: 'Custom', tag: 'Flexible', blurb: 'Custom IP, Wi-Fi & ports', icon: 'i-lan', tone: '' }
+  { key: 'custom', title: 'Custom', tag: 'Flexible', blurb: 'Custom IP, Wi-Fi & ports', icon: 'i-sliders', tone: '' }
 ];
 
 export function policySummary(seg: Pick<Segment, 'interSegment'>): string {
@@ -73,3 +73,17 @@ export function portModeLabel(inv: SwitchInventory, mgmtVlanId: number | null | 
 export function orphanPortsText(ports: string[]): string {
   return `${ports.map((p) => p.toUpperCase()).join(', ')} ${ports.length === 1 ? 'is' : 'are'} not on any network.`;
 }
+
+/** The "Where to verify in LuCI" table. */
+export const SEGMENTS_LUCI_ROWS = [
+  {
+    what: 'Segment bridge VLANs, subnet interfaces & DHCP pools',
+    luci: 'Network → Interfaces & Interfaces → Devices → br-lan → Bridge VLAN filtering',
+    config: '/etc/config/network · /etc/config/dhcp'
+  },
+  {
+    what: 'Segment Wi-Fi SSIDs & firewall zones / isolation rules',
+    luci: 'Network → Wireless & Network → Firewall → General Settings (Zones) / Traffic Rules',
+    config: '/etc/config/wireless · /etc/config/firewall'
+  }
+];

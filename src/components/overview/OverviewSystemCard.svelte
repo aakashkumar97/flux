@@ -38,7 +38,7 @@
 <button class="hcard" type="button" onclick={() => go('admin')}>
   <div class="hcard-top">
     <div class="hcard-id">
-      <span class="hcard-ic tone-slate"><Icon name="i-admin" size={18} /></span>
+      <span class="hcard-ic tone-slate"><Icon name="i-cpu" size={18} /></span>
       <span class="hcard-title">{tr('overviewSystemCard.system', 'System')}</span>
     </div>
     <span class="sys-stats">
@@ -48,7 +48,7 @@
         </span>
       {/if}
       <span class="sys-stat" title={tr('overviewSystemCard.uptimeTitle', 'Time since the router last started')}>
-        <Icon name="i-power" size={12} /><span class="sr-only">{tr('common.uptime', 'Uptime')}</span><b class="mono">{formatUptime(sys?.uptimeSec ?? 0)}</b>
+        <Icon name="i-timer" size={12} /><span class="sr-only">{tr('common.uptime', 'Uptime')}</span><b class="mono">{formatUptime(sys?.uptimeSec ?? 0)}</b>
       </span>
     </span>
   </div>
@@ -70,7 +70,7 @@
         <div class="mbar"><i class="ok" style="width:{Math.min(100, Math.round(sys.load1 * 25))}%"></i></div>
         <span class="mv mono">{sys.load1.toFixed(2)}</span>
       {:else}
-        <div class="mbar"><i class="ok" style="width:0%"></i></div>
+        <div class="mbar"><i class="ok u-w-0p"></i></div>
         <span class="mv mono">—</span>
       {/if}
     </div>

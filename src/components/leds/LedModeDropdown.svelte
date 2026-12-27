@@ -1,6 +1,7 @@
 <script lang="ts">
   // Multi-select of netdev trigger modes (link speeds, duplex, TX/RX). The page closes it on an outside
   // click (anything not inside .mode-dd) or Escape.
+  import Icon from '../Icon.svelte';
   import { formatModeSummary } from '../../lib/ledsView';
   import { NETDEV_MODE_OPTIONS, type NetdevMode } from '../../lib/system';
 
@@ -18,7 +19,7 @@
 <div class="mode-dd">
   <button type="button" class="mode-btn" {disabled} aria-expanded={open} onclick={onToggleOpen}>
     <span class:muted={!modes.length}>{formatModeSummary(modes)}</span>
-    <span aria-hidden="true">▾</span>
+    <span class="u-inline-flex" aria-hidden="true"><Icon name="i-chevron" size={14} /></span>
   </button>
   {#if open}
     <div class="mode-pop" role="group" aria-label={groupLabel}>

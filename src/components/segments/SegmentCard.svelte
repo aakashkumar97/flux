@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // One network segment: VLAN / internet / policy pills, repair notice, subnet, Wi-Fi, ports and devices.
   import type { ConnectedHost } from '../../lib/segments';
@@ -91,8 +92,9 @@
       <div class="seg-meta-box">
         <span class="seg-k">{tr('common.devices', 'Devices')}</span>
         {#if hosts.length}
-          <button type="button" class="btn sm" style="width:max-content" onclick={() => (expanded = !expanded)}>
-            {tr('segmentCard.online', '{count} online {v}', { count: hosts.length, v: expanded ? '▲' : '▼' })}
+          <button type="button" class="btn sm u-w-max-content" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+            {tr('segmentCard.onlineCount', '{count} online', { count: hosts.length })}
+            <span class="chev" class:up={expanded} aria-hidden="true"><Icon name="i-chevron" size={13} /></span>
           </button>
         {:else}
           <span class="muted">{tr('segmentCard.0Online', '0 online')}</span>
@@ -169,6 +171,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+  .chev {
+    display: inline-flex;
+    transition: transform 0.15s;
+  }
+  .chev.up {
+    transform: rotate(180deg);
   }
   .seg-hosts-list {
     display: grid;

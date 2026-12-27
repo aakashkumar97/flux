@@ -28,11 +28,11 @@ export const PRESET_ORDER: SegmentPreset[] = ['guest', 'iot', 'kids', 'cameras',
 
 export const PRESET_VISUAL: Record<SegmentPreset, { icon: string; tone: string }> = {
   guest: { icon: 'i-guest', tone: 'tone-good' },
-  iot: { icon: 'i-cpu', tone: 'tone-warn' },
+  iot: { icon: 'i-smart-home', tone: 'tone-warn' },
   kids: { icon: 'i-kids', tone: 'tone-violet' },
-  cameras: { icon: 'i-eye', tone: 'tone-crit' },
+  cameras: { icon: 'i-camera', tone: 'tone-crit' },
   servers: { icon: 'i-services', tone: 'tone-cyan' },
-  custom: { icon: 'i-lan', tone: '' }
+  custom: { icon: 'i-sliders', tone: '' }
 };
 
 type Snap = Pick<SegmentsSnapshot, 'inventory' | 'uci' | 'ifaceDump' | 'radios'>;

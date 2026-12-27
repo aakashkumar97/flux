@@ -12,7 +12,16 @@ if apk info -e flux >/dev/null 2>&1; then
 elif [ -f "$STASH" ]; then
 	tar -xzf "$STASH" -C / 2>/dev/null || true
 	rm -f "$STASH"
+	for s in flux-usage flux-backhaul flux-roam; do
+		[ -x "/etc/init.d/$s" ] && "/etc/init.d/$s" enable 2>/dev/null
+	done
+	# This boot's list of services was made before this file ran, so an enabled service starts only at the
+	# next one. An access point without a cable needs its wireless link now: start it once the network is up.
+	[ -x /etc/init.d/flux-backhaul ] &&
+		( ubus -t 300 wait_for network.interface && /etc/init.d/flux-backhaul start ) >/dev/null 2>&1 </dev/null &
 fi
+# Usage History "Save across reboots": bring the totals back before vnStat/nlbwmon are installed again.
+[ -x /usr/libexec/flux/usage-save ] && /usr/libexec/flux/usage-save restore >/dev/null 2>&1
 if [ -f /etc/flux/heal-manifest.json ] && [ -x /usr/libexec/flux/heal ]; then
 	/usr/libexec/flux/heal --wait >/dev/null 2>&1 </dev/null &
 fi

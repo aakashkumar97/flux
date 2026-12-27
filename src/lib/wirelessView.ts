@@ -18,6 +18,28 @@ export function getSharedSsids(list: WifiRadio[]): WifiSsid[] {
   return out;
 }
 
+export interface BandNetwork {
+  /** Index of the radio and of the network on it (the band tab and its network tab). */
+  radio: number;
+  ssid: number;
+  name: string;
+  band: string;
+  encryption: string;
+  off: boolean;
+}
+
+/** Networks this router broadcasts on some bands but not on all of them (those are getSharedSsids). */
+export function bandOnlyNetworks(list: WifiRadio[]): BandNetwork[] {
+  const shared = new Set(getSharedSsids(list).map((x) => x.ssid));
+  return list.flatMap((r, radio) =>
+    r.ssids.flatMap((x, ssid) =>
+      x.ssid && x.mode === 'ap' && !shared.has(x.ssid)
+        ? [{ radio, ssid, name: x.ssid, band: r.bandLabel, encryption: x.encryption, off: x.disabled || r.disabled }]
+        : []
+    )
+  );
+}
+
 /** Bands that already broadcast this (trimmed) name. */
 export function collidingBands(radios: WifiRadio[], name: string): string[] {
   return name ? radios.filter((rr) => rr.ssids.some((x) => x.ssid === name)).map((rr) => rr.bandLabel) : [];
@@ -89,7 +111,7 @@ export const defaultNewEnc = (band: string | undefined) => (band === '6' ? 'sae'
 export const isManagedByGateway = (meshSt: { role?: string; mode?: string } | null) =>
   Boolean(meshSt && meshSt.role === 'agent' && meshSt.mode !== 'monitor');
 
-/** Where the All Bands view's settings live in LuCI. */
+/** Where the Unified Wi-Fi view's settings live in LuCI. */
 export const LUCI_ROWS_ALL = [
   {
     what: 'Add, rename, toggle, change security/password, or delete a shared SSID across radios',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../Icon.svelte';
   import { tr } from '../../lib/i18n';
   // Zone forwardings (who can reach what): remove one, or allow a new source → destination pair.
   import type { FwForward, FwZone } from '../../lib/firewall';
@@ -16,10 +17,10 @@
   let { forwards, zones, src = $bindable(), dest = $bindable(), busy, onAdd, onDelete }: Props = $props();
 </script>
 
-<div class="panel" style="margin-bottom:18px">
+<div class="panel u-mb-18">
   <div class="panel-h"><h2>{tr('fwForwarding.whoCanReachWhatZone', 'Who can reach what (Zone Forwarding)')}</h2></div>
   <div class="panel-b">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <div class="u-flex u-gap-8 u-flex-wrap u-mb-12">
       {#each forwards as f (f.id)}
         <span class="chip">
           {f.src} → {f.dest}
@@ -27,14 +28,14 @@
               class="chip-x"
               type="button"
               aria-label={tr('fwForwarding.removeForwarding', 'Remove forwarding {src} → {dest}', { src: f.src, dest: f.dest })}
-              onclick={() => onDelete(f.id)}>✕</button
+              onclick={() => onDelete(f.id)}><Icon name="i-x" size={11} /></button
             >{/if}
         </span>
       {/each}
       {#if !forwards.length}<span class="hint">{tr('fwForwarding.noZoneForwardingsConfigured', 'No zone forwardings configured.')}</span>{/if}
     </div>
     {#if !$session.readOnly && zones.length >= 2}
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="u-flex u-gap-8 u-items-center u-flex-wrap">
         <select aria-label={tr('fwForwarding.forwardFromZone', 'Forward from zone')} bind:value={src}>
           {#each zones as z (z.id)}<option value={z.name}>{z.name}</option>{/each}
         </select>
@@ -55,6 +56,6 @@
     color: var(--muted);
     cursor: pointer;
     padding: 0 2px;
-    font-size: 11px;
+    vertical-align: -1px;
   }
 </style>
