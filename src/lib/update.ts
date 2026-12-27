@@ -403,6 +403,7 @@ export interface FleetRouterUpdateStatus {
   check: UpdateCheck | null;
   checkedAt: number | null;
   problem: string;
+  /** availableVersion is what the Gateway found; this router has not been asked since. */
   mdnsHint: boolean;
 }
 
@@ -498,9 +499,11 @@ function buildGatewayStatus(st: FluxUpdateStore): FleetRouterUpdateStatus {
 
 let inFlightFleetCheck: Promise<FleetUpdateState> | null = null;
 let inFlightFleetSync: Promise<FleetUpdateState> | null = null;
+let lastFleetSync = 0;
 
 async function syncFleetCheckSnapshots(opts: { forceRefresh?: boolean } = {}): Promise<FleetUpdateState> {
   if (inFlightFleetSync && !opts.forceRefresh) return inFlightFleetSync;
+  const syncNo = ++lastFleetSync;
   const runSync = (async () => {
     const forceRefresh = Boolean(opts.forceRefresh);
     fleetUpdateState.update((s) => ({ ...s, checking: true, error: '' }));
@@ -550,20 +553,27 @@ async function syncFleetCheckSnapshots(opts: { forceRefresh?: boolean } = {}): P
       const cachedEntry = saved && isNewerVersion(mdnsVer, fluxVersionOf(saved.check)) ? undefined : saved;
       let check: UpdateCheck | null = cachedEntry?.check ?? null;
       let checkedAt: number | null = cachedEntry?.checkedAt ?? null;
+      let problem = '';
+      const target = () => check?.items.find((i) => i.name === 'flux') ?? check?.items[0] ?? null;
+      // All routers use one feed: the Gateway has found a newer Flux since this router was asked.
+      const outdated = () =>
+        Boolean(check) &&
+        (gwRow.checkedAt ?? 0) > (checkedAt ?? 0) &&
+        isNewerVersion(latestKnownVer, target()?.to || fluxVersionOf(check!)); // check: tested two lines up
 
-      if (auth.authenticated && (forceRefresh || shouldAutoCheckUpdate(checkedAt, now))) {
+      if (auth.authenticated && (forceRefresh || shouldAutoCheckUpdate(checkedAt, now) || outdated())) {
         try {
           check = await checkForUpdate(getBeaconClient(ip));
           checkedAt = check.problem ? checkedAt : Date.now();
           if (!check.problem) cache[ip] = { check, checkedAt: checkedAt! }; // set to Date.now() on the previous line when no problem
         } catch {
-          /* keep cached or mdns hint */
+          problem = tr('update.routerNotAsked', 'Could not ask this router; this is the last known state.');
         }
       }
 
-      const bTarget = check?.items.find((i) => i.name === 'flux') ?? check?.items[0] ?? null;
+      const bTarget = outdated() ? null : target();
       const bInst = check?.installed.find((i) => i.name === 'flux')?.version || check?.installed[0]?.version || mdnsVer;
-      const hintNewer = !bTarget && Boolean(mdnsVer && latestKnownVer && compareApkVersions(latestKnownVer, mdnsVer) > 0);
+      const hintNewer = !bTarget && isNewerVersion(latestKnownVer, outdated() ? bInst : mdnsVer);
       const hasUpdate = Boolean(bTarget) || hintNewer;
 
       beaconRows.push({
@@ -577,13 +587,13 @@ async function syncFleetCheckSnapshots(opts: { forceRefresh?: boolean } = {}): P
         feedMissing: check?.feed === false,
         check,
         checkedAt,
-        problem: check?.problem || '',
+        problem: problem || check?.problem || '',
         mdnsHint: hintNewer
       });
     })
   );
 
-  saveBeaconUpdateCache(cache);
+  if (syncNo === lastFleetSync) saveBeaconUpdateCache(cache);
   beaconRows.sort((a, b) => a.name.localeCompare(b.name));
   const nextState: FleetUpdateState = {
     routers: [gwRow, ...beaconRows],
@@ -593,7 +603,7 @@ async function syncFleetCheckSnapshots(opts: { forceRefresh?: boolean } = {}): P
     progressMsg: get(fleetUpdateState).progressMsg,
     error: ''
   };
-  fleetUpdateState.set(nextState);
+  if (syncNo === lastFleetSync) fleetUpdateState.set(nextState); // a later check knows more
   return nextState;
   })();
   inFlightFleetSync = runSync;

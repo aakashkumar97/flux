@@ -153,14 +153,7 @@ test('@sw @sw5 SW5 Fleet table "Sign in" on an up-to-date Adopted AP signs it in
   await signIn(page, GW);
   await openRoute(page, 'software');
   const row = main(page).locator('tr').filter({ hasText: AP });
-  const btn = row.getByRole('button', { name: 'Sign in', exact: true });
-  if (upgradable(AP).includes('flux')) {
-    // Not the state this row is about: a newer Flux is out, so the row offers Update and says what it needs.
-    await expect(row).toContainText('Sign in needed', { timeout: 60_000 });
-    await expect(row.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
-    await ctx.close();
-    test.skip(true, 'R2 has a newer Flux to install: checked "Sign in needed" + Update; SW5 needs an up-to-date AP');
-  }
+  const btn = row.getByRole('button', { name: /^Sign in to / });
   await expect(btn).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(15_000); // a stale "Sign in" stays after the page's own auto sign-in?
   console.log(`SW5 Sign in still shown 15 s after load: ${await btn.isVisible()}`);

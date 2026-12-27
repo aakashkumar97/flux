@@ -105,11 +105,10 @@
     }
   }
 
-  /** HW-31: `alsoSignIn` are routers to sign in to that have nothing to update (a row's own Sign in button). */
-  async function signInThenUpdate(targets: FleetRouterUpdateStatus[], alsoSignIn: FleetRouterUpdateStatus[] = []) {
+  async function signInThenUpdate(targets: FleetRouterUpdateStatus[]) {
     const canSkip = targets.some((r) => !needsSignIn(r));
-    const res = await signInToAps(signInIpsFor(targets, alsoSignIn), {
-      ...(targets.length ? { continueLabel: tr('software.signInContinue', 'Sign in and continue') } : {}),
+    const res = await signInToAps(signInIpsFor(targets), {
+      continueLabel: tr('software.signInContinue', 'Sign in and continue'),
       ...(canSkip ? { skipLabel: tr('software.skipAndUpdateRest', 'Skip these and update the rest') } : {})
     });
     if (res.signedIn.length) await refreshFleetUpdateChecks({ forceRefresh: true }).catch(() => {});
@@ -237,7 +236,7 @@
           onToggle={toggleRouterSelect}
           onToggleAll={toggleAllPending}
           onUpdate={requestFleetUpdate}
-          onSignIn={(r) => void signInThenUpdate(r.hasUpdate ? [r] : [], [r])}
+          onSignedIn={check}
           onUpdateGatewayAnyway={updateGatewayAnyway}
         />
       {:else}
