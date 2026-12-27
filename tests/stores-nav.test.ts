@@ -108,3 +108,10 @@ test('bumpDeviceConfig ticks the shared refresh counter', () => {
   stores.bumpDeviceConfig();
   assert.equal(get(stores.deviceConfigTick), before + 1);
 });
+
+test('openManage() opens Beacons and hands over the router to manage', () => {
+  stores.go('devices');
+  stores.openManage('192.168.1.2');
+  assert.equal(get(stores.route), 'beacons');
+  assert.equal(get(stores.pendingManageBeaconIp), '192.168.1.2');
+});
