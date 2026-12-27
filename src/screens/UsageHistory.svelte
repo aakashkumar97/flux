@@ -72,6 +72,8 @@
   }
 
   let series = $derived(vnstat?.[span] ?? []);
+  /** The period tabs and legend sit in the card header, only while there is a chart to switch. */
+  let hasChart = $derived(!!vnstat?.installed && !vnstat.dbEmpty && series.length > 0);
   // Cards for the same four periods as the chart: the current day/week/month/year (latest entry).
   const card = (label: string, p: { rx: number; tx: number } | undefined) => ({ label, rx: p?.rx ?? 0, tx: p?.tx ?? 0 });
   const latest = (list: UsagePoint[]) => list[list.length - 1];
@@ -112,9 +114,22 @@
   <div class="panel"><div class="panel-b u-text-center u-p-40"><p class="u-c-crit-text u-m-0-0-14">{error}</p><button class="btn primary" onclick={load}>{tr('common.retry', 'Retry')}</button></div></div>
 {:else}
   <div class="panel u-mb-16">
-    <div class="panel-h">
+    <div class="panel-h" class:uh-head={hasChart}>
       <h2>{tr('usageHistory.internetUsage', 'Internet usage')}</h2>
-      <div class="u-flex u-items-center u-gap-8 u-ml-auto u-flex-wrap">
+      {#if hasChart}
+        <div class="uh-period">
+          <div class="seg u-m-0" role="tablist" aria-label={tr('usageHistory.dataUsedPerPeriod', 'Data used per period')}>
+            {#each SPANS as sp, ki (ki)}
+              <button role="tab" aria-selected={span === sp.id} class:active={span === sp.id} onclick={() => (span = sp.id)}>{sp.label}</button>
+            {/each}
+          </div>
+          <div class="hint uh-legend">
+            <span><i class="lg u-bg-rate-down"></i> {tr('common.download', 'Download')}</span>
+            <span><i class="lg u-bg-rate-up"></i> {tr('common.upload', 'Upload')}</span>
+          </div>
+        </div>
+      {/if}
+      <div class="uh-iface u-flex u-items-center u-gap-8 u-ml-auto u-flex-wrap">
         <span class="sub u-m-0">{vnstat?.installed ? (vnstat.iface || vnstat.trackedInterfaces[0] || tr('usageHistory.vnstat2Ready', 'vnstat2 ready')) : tr('usageHistory.vnstat', 'vnstat')}</span>
         {#if vnstat?.installed && !$session.readOnly && vnstat.availableInterfaces.length}
           <button class="btn sm ghost" type="button" onclick={() => (editingIfaces = !editingIfaces)}>
@@ -160,7 +175,7 @@
           </div>
         {/if}
 
-        {#if vnstat.dbEmpty || !series.length}
+        {#if !hasChart}
           <div class="u-flex u-items-center u-justify-space-between u-flex-wrap u-gap-12">
             <p class="hint u-m-0">
               {#if vnstat.trackedInterfaces.length}
@@ -180,16 +195,6 @@
                 <div class="hint mono u-mt-4"><span class="uh-dn">↓ {formatBytes(t.rx)}</span> · <span class="uh-up">↑ {formatBytes(t.tx)}</span></div>
               </div>
             {/each}
-          </div>
-
-          <div class="seg u-m-0-auto-10" role="tablist">
-            {#each SPANS as sp, ki (ki)}
-              <button role="tab" aria-selected={span === sp.id} class:active={span === sp.id} onclick={() => (span = sp.id)}>{sp.label}</button>
-            {/each}
-          </div>
-          <div class="hint u-flex u-justify-center u-gap-14 u-mb-14">
-            <span><i class="lg u-bg-rate-down"></i> {tr('common.download', 'Download')}</span>
-            <span><i class="lg u-bg-rate-up"></i> {tr('common.upload', 'Upload')}</span>
           </div>
 
           <div class="chart" role="group" aria-label={tr('usageHistory.dataUsedPerPeriod', 'Data used per period')}>
@@ -254,6 +259,15 @@
 {/if}
 
 <style>
+  /* Title | period tabs + legend | interface: equal outer columns keep the tabs centred on the card. */
+  .uh-head { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .uh-period { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
+  .uh-legend { display: flex; gap: 14px; margin: 0; white-space: nowrap; }
+  .uh-head .uh-iface { justify-content: flex-end; }
+  @media (max-width: 1200px) {
+    .uh-head { grid-template-columns: 1fr auto; }
+    .uh-period { grid-row: 2; grid-column: 1 / -1; }
+  }
   .chart { display: flex; align-items: flex-end; gap: 5px; height: 170px; padding: 8px 2px 0; overflow-x: auto; }
   .bar-wrap { all: unset; position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 24px; flex: 1; }
   .bar { width: 100%; max-width: 28px; height: 135px; display: flex; flex-direction: column; justify-content: flex-end; }

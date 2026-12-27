@@ -386,7 +386,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 @media (prefers-reduced-motion: reduce){.topo .flow{animation:none;display:none}}
 .legend{display:flex;gap:16px;flex-wrap:wrap;padding:6px 16px 14px;font-size:12.5px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.lg{width:14px;height:4px;border-radius:3px;display:inline-block}
+.lg{width:14px;height:4px;border-radius:3px;display:inline-block;vertical-align:middle}
 .lg.lg-dash{width:16px;height:0;border-top:3px dashed #f59e0b;background:transparent;border-radius:0}
 /* Router kind badge (lib/fleet.ts nodeBadge): the same look on every page. */
 :root{--node-gw:var(--accent);--node-adopt:#1f9d55;--node-mon:#c77414;--node-off:#8a8f98}

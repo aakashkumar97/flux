@@ -1,5 +1,11 @@
 # CHANGELOG_AUDIT
 
+## U-USAGE-HEAD: period tabs in the Internet usage header (2026-12-27)
+- User request (screenshot): Daily / Weekly / Monthly / Yearly and the Download / Upload legend moved from above the chart into the card header. At 1200 px and below they take their own row in the header.
+- User request: legend color bars are centred on their labels (shared `.lg`: also Speed Test and the Overview map). Unused utility u-m-0-auto-10 removed.
+- Files: src/screens/UsageHistory.svelte, src/app.css, tests/usage-head.test.ts (new). Usage History seen at 320/375/1024/1440, light and dark.
+- Backup: AUDIT/.backup/U-USAGE-HEAD/. Suggested commit: `feat(ui): move the usage period tabs into the card header`
+
 ## U-ICONS: a clearer icon set (2026-12-27)
 - User request: professional, fitting icons everywhere. All icons are drawn by Flux on one 24 px grid with one line weight; 35 redrawn, 44 new. Every page has its own icon (before, 5 pages shared the Wi-Fi arcs, 4 the traffic dial, 3 the port, 3 the shield). VPN is no longer the same padlock as "locked"; Kick shows Wi-Fi off; Block shows a stop sign; delete buttons show a bin.
 - Text characters used as icons (✕ ✎ ⚙ ▾ ▲ ↗) are icons now, with labels for screen readers where they were missing (Firewall rule Cancel, MAC filter remove). Device names also pick camera, watch, NAS and smart home icons.
