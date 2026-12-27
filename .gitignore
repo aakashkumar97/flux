@@ -58,7 +58,9 @@ docs/CODEBASE_MEMORY.md
 # EGM review reports (AI-generated review artifacts). Local only.
 docs/egm/
 
-AUDIT/.backup/
+# Working notes, test logs and backups. Local only, except the scripts that the tests run.
+AUDIT/*
+!AUDIT/tools/
 
 # Personal to-do list (ideas borrowed from other projects). Local only.
 TO_DO.md
