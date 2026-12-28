@@ -110,9 +110,9 @@ test('Speed card: download green / upload blue everywhere, arrow readings, large
   assert.match(tm, /<span class="ar down" aria-hidden="true">↓<\/span><span class="sr-only">Received<\/span>/);
   assert.match(css, /\.ar-badge\.down\{background:var\(--rate-down\)\}/);
   assert.match(css, /\.ar-badge\.up\{background:var\(--rate-up\)\}/);
-  const su = readSource('src/screens/SpeedUptime.svelte');
-  assert.match(su, /\.sp-bars i\.dn \{\s*background: var\(--rate-down\);\s*\}/);
-  assert.match(su, /\.sp-bars i\.up \{\s*background: var\(--rate-up\);\s*\}/);
+  const su = readSource('src/components/RateBars.svelte');
+  assert.match(su, /\.rb-bars i\.dn \{\s*background: var\(--rate-down\);\s*\}/);
+  assert.match(su, /\.rb-bars i\.up \{\s*background: var\(--rate-up\);\s*\}/);
 });
 
 test('phone: notification panel is a full-width sheet; top-bar icon buttons cannot shrink', () => {

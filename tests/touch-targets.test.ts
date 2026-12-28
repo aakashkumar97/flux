@@ -57,7 +57,7 @@ test('every checkbox and radio sits inside a <label> (the label is the target)',
 });
 
 test('usage chart bars are at least 24 px wide', () => {
-  assert.match(readFileSync('src/screens/UsageHistory.svelte', 'utf8'), /\.bar-wrap \{[^}]*min-width: 24px;/);
+  assert.match(readFileSync('src/components/RateBars.svelte', 'utf8'), /\.dense \.bar-wrap \{[^}]*min-width: 24px;/);
 });
 
 test('U-X3a: every control with an ::after hit area stays its containing block', () => {
