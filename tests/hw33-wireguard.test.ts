@@ -121,7 +121,7 @@ test('HW-34: installed but not loaded → needs-restart; create refuses; the res
     router.restore();
   }
   const notice = readFileSync('src/components/vpn/WgRestartNotice.svelte', 'utf8');
-  assert.match(notice, /class="btn warn"/);
+  assert.match(notice, /class="btn sm"/);
   assert.match(notice, /Every connection drops for about 20 seconds/);
   assert.equal((readFileSync('src/screens/Vpn.svelte', 'utf8').match(/\{#if vpn\.wgSupport === 'needs-restart'\}<WgRestartNotice/g) ?? []).length, 2, 'server (WireGuard) and client');
   const acl = JSON.parse(readFileSync('openwrt/files/usr/share/rpcd/acl.d/flux.json', 'utf8')) as Record<string, { read?: { ubus?: Record<string, string[]> }; write?: { ubus?: Record<string, string[]> } }>;

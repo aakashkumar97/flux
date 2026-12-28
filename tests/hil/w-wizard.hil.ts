@@ -89,7 +89,7 @@ async function runWizard(page: Page, c: Choices): Promise<string[]> {
   if (ownWifi) {
     // 2026-12-23: All unified is always first and selected; a warning shows when the bands differ now.
     const all = m.getByRole('button', { name: /^All unified/ });
-    const unify = m.locator('.caution[role=status]').filter({ hasText: /Your bands now use different/ });
+    const unify = m.locator('.notice[role=status]').filter({ hasText: /Your bands now use different/ });
     if (await all.count()) {
       const bands = await m.locator('.form-row').filter({ hasText: 'Wi-Fi bands' }).getByRole('button').allInnerTexts();
       expect(bands[0], 'All unified is the first band choice').toMatch(/^All unified/);

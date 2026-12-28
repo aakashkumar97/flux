@@ -22,6 +22,7 @@
   import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
   import PkgUpdateList from './PkgUpdateList.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     readOnly: boolean;
@@ -143,8 +144,8 @@
     </button>
   </div>
   <div class="panel-b">
-    {#if targets.length > 0}
-      <div class="pu-target">
+    <div class="pu-target">
+      {#if targets.length > 0}
         <label class="lbl" for="{uid}-router">{tr('wifisched.router', 'Router')}</label>
         <select
           id="{uid}-router"
@@ -157,14 +158,17 @@
             <option value={t.ip}>{t.name} ({kindLabel(t)})</option>
           {/each}
         </select>
-      </div>
-    {/if}
+      {/if}
+      <button class="btn" type="button" onclick={checkRelease}>
+        {tr('pkgup.checkRelease', 'Check OpenWrt releases')}
+      </button>
+    </div>
 
     {#if updating}
       <p class="pu-step" role="status">{step}</p>
     {/if}
     {#if loadErr}<p class="pu-err" role="alert">{loadErr}</p>{/if}
-    {#if problem}<p class="pu-warn" role="status">{problem}</p>{/if}
+    {#if problem}<Notice>{problem}</Notice>{/if}
 
     {#if items === null && !checking && !loadErr}
       <p class="hint">
@@ -177,19 +181,17 @@
       <PkgUpdateList {addons} {firmware} {outcomes} busy={updating} {readOnly} onUpdate={(list) => (pending = list)} />
     {/if}
 
+    {#if release || releaseErr}
     <div class="pu-rel">
-      <button class="btn sm" type="button" onclick={checkRelease}>
-        {tr('pkgup.checkRelease', 'Check the latest OpenWrt release')}
-      </button>
       {#if release}
         {#if releaseBehind(release.running, release.latest)}
-          <p class="pu-warn" role="status">
+          <Notice>
             {tr(
               'pkgup.releaseBehind',
               'OpenWrt {latest} is out; this router runs {running}. Update the firmware on the Firmware & Backup page.',
               release
             )}
-          </p>
+          </Notice>
         {:else}
           <p class="hint">
             {tr('pkgup.releaseLatest', 'This router runs OpenWrt {running}, the latest release.', release)}
@@ -198,6 +200,7 @@
       {/if}
       {#if releaseErr}<p class="pu-err" role="alert">{releaseErr}</p>{/if}
     </div>
+    {/if}
   </div>
 </div>
 
@@ -234,10 +237,19 @@
     justify-content: space-between;
   }
   .pu-target {
-    display: grid;
-    gap: 6px;
-    max-width: 420px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
     margin-bottom: 12px;
+  }
+  .pu-target .lbl {
+    font-weight: 600;
+  }
+  .pu-target select {
+    flex: 0 1 420px;
+    min-width: 0;
   }
   .pu-rel {
     margin-top: 16px;
@@ -248,16 +260,10 @@
     margin: 0 0 8px;
     font-weight: 600;
   }
-  .pu-warn,
   .pu-err {
     margin: 8px 0 0;
     font-size: 13px;
     overflow-wrap: anywhere;
-  }
-  .pu-warn {
-    color: var(--warn-text);
-  }
-  .pu-err {
     color: var(--crit-text);
   }
   .pu-modal {

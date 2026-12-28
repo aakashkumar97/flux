@@ -15,6 +15,7 @@
     runFleetConfigAudit,
     type AuditFinding
   } from '../lib/audit';
+  import ApSignInNote from '../components/ApSignInNote.svelte';
   import { signInToAps } from '../lib/apSignIn';
   import { beaconAuthStates } from '../lib/beaconSession';
   import {
@@ -57,7 +58,8 @@
   // Router names render through the shared store, so a rename shows up without a rescan.
   const routers = $derived((report?.routers ?? []).map((r) => ({ ...r, name: $nodeNameOf(r.ip, r.name) })));
   const findings = $derived(report?.findings ?? []);
-  const unauthenticatedIps = $derived(routers.filter((r) => r.role !== 'gateway' && !r.authenticated).map((r) => r.ip));
+  const lockedRouters = $derived(routers.filter((r) => r.role !== 'gateway' && !r.authenticated));
+  const unauthenticatedIps = $derived(lockedRouters.map((r) => r.ip));
   const safeFixableFindings = $derived(findings.filter((f) => f.fixable && !f.allowPassphraseInput));
   const fixableCount = $derived(findings.filter((f) => f.fixable).length);
   const selectedList = $derived(findings.filter((f) => f.fixable && selectedIds[f.id]));
@@ -148,11 +150,6 @@
     if (list?.length) await runFixes(list, 'across your network');
   }
 
-  /** Sign in to the routers that need it; the page then reads them again. */
-  async function signIn(ips: string[]) {
-    if ((await signInToAps(ips)).signedIn.length) await scan();
-  }
-
   async function handleFixAllClick() {
     if ($session.readOnly || fixing) return;
     if (unauthenticatedIps.length > 0) {
@@ -208,11 +205,7 @@
     }
   }
 
-  function manageRouter(ip: string, authenticated: boolean) {
-    if (!authenticated) {
-      void signIn([ip]);
-      return;
-    }
+  function manageRouter(ip: string) {
     pendingManageBeaconIp.set(ip);
     go('beacons');
   }
@@ -236,11 +229,6 @@
       <Icon name="i-refresh" size={14} />
       {scanning ? tr('common.scanning', 'Scanning…') : routers.length > 1 ? tr('configHealth.rescanFleet', 'Rescan Fleet') : tr('common.rescan', 'Rescan')}
     </button>
-    {#if unauthenticatedIps.length > 0 && !$session.readOnly}
-      <button class="btn" type="button" disabled={scanning || fixing} onclick={() => signIn(unauthenticatedIps)}>
-        <Icon name="i-key" size={14} /> {unauthenticatedIps.length > 1 ? tr('apSignIn.all', 'Sign in to all ({count})', { count: unauthenticatedIps.length }) : tr('common.signIn', 'Sign in')}
-      </button>
-    {/if}
     {#if (fixableCount > 0 || unauthenticatedIps.length > 0) && !$session.readOnly}
       <button class="btn primary" type="button" disabled={fixing || scanning} onclick={handleFixAllClick}>
         {fixing ? tr('configHealth.fixing', 'Fixing…') : tr('configHealth.fixAll', 'Fix All')}
@@ -257,6 +245,9 @@
     </div>
   </div>
 {:else if report}
+  <ApSignInNote nodes={lockedRouters} disabled={scanning || fixing} onSignedIn={scan}>
+    {tr('configHealth.signInWhy', 'Settings there are not checked until you sign in.')}
+  </ApSignInNote>
   <HealthSummary {routers} {findings} {fixFailures} />
 
   {#if safeFixableFindings.length > 0 && !$session.readOnly}
@@ -285,7 +276,7 @@
       }}
       onFix={(f) => void runSingleFix(f)}
       onSync={() => void syncAp(r.ip, r.name)}
-      onManage={() => manageRouter(r.ip, r.authenticated)}
+      onManage={() => manageRouter(r.ip)}
     />
   {/each}
 {:else if $fleetAuditState.lastError}

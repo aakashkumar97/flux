@@ -9,6 +9,7 @@
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
   import TagInput from '../TagInput.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     serverWg: WgIface[];
@@ -83,7 +84,7 @@
       <span class="sub">{tr('vpnServerWg.udp', '{v} · udp/{v2}', { v: w.addresses.join(', ') || 'no address', v2: w.listenPort || '?' })}</span>
     </div>
     <div class="panel-b">
-      {#if st.reason}<p class="hint wg-reason" role="status">{st.reason}</p>{/if}
+      {#if st.reason}<Notice>{st.reason}</Notice>{/if}
       <div class="form-row">
         <div class="lbl">{tr('vpnServerWg.enabled', 'Enabled')}</div>
         <div class="ctl">
@@ -155,5 +156,4 @@
 {/each}
 
 <style>
-  .wg-reason{margin:0 0 12px;color:var(--warn-text)}
 </style>

@@ -18,6 +18,7 @@
   import { registerUnsavedGuard } from '../lib/unsaved';
   import { loadHealReport, type HealReport } from '../lib/snapshots';
   import SnapshotsPanel from '../components/firmware/SnapshotsPanel.svelte';
+  import Notice from '../components/Notice.svelte';
 
   let info = $state<FwInfo | null>(null);
   let keepList = $state('');
@@ -228,9 +229,7 @@
     <div class="panel u-max-w-740 u-mb-16">
       <div class="panel-h"><h2>{tr('firmware.upgradeFirmware', 'Upgrade Firmware')}</h2><span class="sub">{tr('firmware.sysupgrade', 'sysupgrade')}</span></div>
       <div class="panel-b">
-      <div class="caution u-mb-16">
-        <span><b>{tr('firmware.flashingReplacesTheRouterS', 'Flashing replaces the router\'s software.')}</b> {tr('firmware.useOnlyASysupgradeImage', 'Use only a sysupgrade image built for')} <span class="mono">{info?.model}</span>{tr('firmware.doNotPowerOffWhile', '. Do not power off while flashing.')}</span>
-      </div>
+      <Notice><b>{tr('firmware.flashingReplacesTheRouterS', 'Flashing replaces the router\'s software.')}</b> {tr('firmware.useOnlyASysupgradeImage', 'Use only a sysupgrade image built for')} <span class="mono">{info?.model}</span>{tr('firmware.doNotPowerOffWhile', '. Do not power off while flashing.')}</Notice>
 
       {#if stage === 'flashing'}
         <p class="u-m-0"><b>{tr('firmware.flashingInProgress', 'Flashing in progress…')}</b></p>

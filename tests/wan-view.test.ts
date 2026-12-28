@@ -112,8 +112,7 @@ test('apply: an invalid config is refused before anything is staged; save errors
   assert.deepEqual(err.log, ['save', 'toast:uci busy']);
 });
 
-test('WAN form: Wi-Fi uplink note uses the yellow caution tone (same as the Devices beacon sign-in banner)', () => {
+test('WAN form: Wi-Fi uplink note uses the shared notice', () => {
   const form = readUi('src/components/wan/WanForm.svelte');
-  assert.match(form, /\{#if cfg\.wifiUplink\}\s*<div class="caution\b[^"]*" role="note"/);
-  assert.match(readUi('src/screens/Devices.svelte'), /class="caution\b[\s\S]{0,400}not signed in/);
+  assert.match(form, /\{#if cfg\.wifiUplink\}\s*<Notice role="note"/);
 });

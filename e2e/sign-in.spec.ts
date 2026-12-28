@@ -5,6 +5,17 @@ import { cardOverflow, signIn, squeezed, watchErrors } from './helpers';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const main = (page: Page) => page.locator('.main');
+/** The one notice that asks for a sign-in (ApSignInNote), the same on every page. */
+const note = (page: Page) => page.locator('.ap-note');
+
+async function signInOnly(page: Page, name: string): Promise<void> {
+  await note(page).first().getByRole('button').click();
+  await dialog(page)
+    .getByRole('checkbox', { name: new RegExp(name) })
+    .check();
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+}
 
 test('Devices: all at once, a router with its own password is asked for it in its row', async ({ page }) => {
   const errors = watchErrors(page);
@@ -52,17 +63,16 @@ test('Devices: all at once, a router with its own password is asked for it in it
   expect(errors).toEqual([]);
 });
 
-test('Mesh Wi-Fi: a row signs in on top of the page, and the row can be used', async ({ page }) => {
+test('Mesh Wi-Fi: signing in on top of the page, and the row can be used', async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, '#mesh');
   const row = page.locator('.bh-row').filter({ hasText: 'office-beacon' });
-  await row.getByRole('button', { name: 'Sign in to office-beacon' }).click();
-  await expect(dialog(page).getByRole('heading')).toHaveText('Sign in to office-beacon');
-  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(dialog(page)).toBeHidden();
+  await expect(row.getByText('Not signed in', { exact: true })).toBeVisible();
+  await signInOnly(page, 'office-beacon');
   await expect(page).toHaveURL(/mesh/);
   await expect(row.getByRole('button', { name: 'Set up' })).toBeVisible();
-  await expect(row.getByRole('button', { name: /^Sign in/ })).toHaveCount(0);
+  await expect(row.getByText('Not signed in', { exact: true })).toHaveCount(0);
+  await expect(note(page)).not.toContainText('office-beacon');
   await page
     .locator('.bh-row')
     .getByRole('button', { name: /^Manage / })
@@ -93,10 +103,17 @@ test('Channel Scanner: the first Wi-Fi scan runs after the card has loaded', asy
   await expect(main(page).getByRole('button', { name: /^Sign in to all/ })).toBeVisible();
 });
 
-test('Beacons > Manage has the same form; a refused Gateway password asks for the router’s own', async ({ page }) => {
+test('Beacons > Manage opens the same window, then shows the same notice; a refused Gateway password asks for the router’s own', async ({
+  page
+}) => {
   await signIn(page, '#beacons');
   await main(page).getByRole('button', { name: 'Manage', exact: true }).locator('visible=true').first().click();
   const form = page.locator('form.asi');
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await expect(note(page)).toContainText('Its status and settings are not shown until you sign in.');
+  await note(page)
+    .getByRole('button', { name: /^Sign in to / })
+    .click();
   await form.getByRole('button', { name: 'Another password' }).click();
   await form.getByLabel('Password', { exact: true }).fill('wrong');
   await form.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -109,8 +126,10 @@ test('Beacons > Manage has the same form; a refused Gateway password asks for th
 
 test('a router without HTTPS: nothing is sent over plain HTTP until it is allowed', async ({ page }) => {
   await signIn(page, '#mesh');
-  const row = page.locator('.bh-row').filter({ hasText: 'garage-ap' });
-  await row.getByRole('button', { name: 'Sign in to garage-ap' }).click();
+  await note(page).getByRole('button').click();
+  await dialog(page)
+    .getByRole('checkbox', { name: /garage-ap/ })
+    .check();
   await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(dialog(page)).toContainText('does not answer over HTTPS');
   await dialog(page).getByRole('button', { name: 'Allow HTTP and sign in' }).click();
@@ -152,22 +171,76 @@ test('Beacons: an access point that did not prove itself is marked, not ticked, 
   expect(errors).toEqual([]);
 });
 
-test('Software: a router that is not signed in has its own Sign in button, also when an update is waiting', async ({
-  page
-}) => {
+test('Software: a router that is not signed in says so, also when an update is waiting', async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, '#software');
   const row = main(page).locator('tr, .mcard').filter({ hasText: '192.168.1.2' }).filter({ visible: true });
-  const signInHere = row.getByRole('button', { name: 'Sign in to office-beacon' });
-  await expect(signInHere).toBeVisible();
+  const chip = row.getByText('Not signed in', { exact: true });
+  await expect(chip).toBeVisible();
   await expect(row.getByText('0.1.4-r1')).toBeVisible();
-  await signInHere.click();
-  await expect(dialog(page).getByRole('heading')).toHaveText('Sign in to office-beacon');
-  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
+  await signInOnly(page, 'office-beacon');
   await expect(page.locator('.toast')).toContainText('Signed in to office-beacon.');
-  await expect(signInHere).toHaveCount(0);
+  await expect(chip).toHaveCount(0);
   await expect(row.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
   await expect(dialog(page), 'it only signs in, no update is started').toHaveCount(0);
   expect(await squeezed(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('every page asks with the same card: names, reason, one button; none in rows or page headers', async ({
+  page
+}) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await signIn(page);
+  const looks = new Set<string>();
+  for (const id of ['devices', 'parental', 'health', 'beacons', 'software', 'mesh', 'channels']) {
+    await page.evaluate((h) => (location.hash = h), id);
+    await expect(note(page), id).toHaveCount(1);
+    await expect(note(page), id).toContainText(/^Not signed in to .+ until you sign in\./);
+    const button = note(page).getByRole('button', { name: /^Sign in to all \(\d\)$/ });
+    await expect(button, id).toBeVisible();
+    await expect(main(page).getByRole('button', { name: /^Sign in/ }), `${id}: no second button`).toHaveCount(1);
+    await page.mouse.move(0, 0); // no hover colour
+    await expect(button, id).toBeEnabled();
+    await page.waitForTimeout(300);
+    looks.add(
+      await button.evaluate((b) => {
+        const s = getComputedStyle(b);
+        const c = getComputedStyle(b.closest('.notice')!);
+        return [
+          b.className,
+          b.querySelectorAll('svg').length,
+          s.backgroundColor,
+          s.height,
+          c.borderColor,
+          c.backgroundColor,
+          c.padding,
+          c.fontSize
+        ].join('|');
+      })
+    );
+    expect([...(await cardOverflow(page)), ...(await squeezed(page))], id).toEqual([]);
+  }
+  expect([...looks], 'one look').toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('Remove: the notice signs in and the dialog comes back; the ports card uses the same notice', async ({ page }) => {
+  const errors = watchErrors(page);
+  await signIn(page, '#map');
+  await page.getByRole('button', { name: 'Next router' }).click();
+  await expect(note(page)).toContainText('Ports there are not shown until you sign in.');
+  await page.evaluate(() => (location.hash = 'beacons'));
+  const row = main(page).locator('tr, .mcard').filter({ hasText: '192.168.1.2' }).filter({ visible: true });
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await dialog(page)
+    .locator('.ap-note')
+    .getByRole('button', { name: /^Sign in to / })
+    .click();
+  await expect(dialog(page), 'only the sign-in window').toHaveCount(1);
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(dialog(page).getByRole('heading')).toContainText('Remove');
+  await expect(dialog(page).locator('.ap-note')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The one sign-in form for access points: in the sign-in window (any page) and in Beacons > Manage.
+  // The one sign-in form for access points: shown in the sign-in window on every page.
   // The person sees which routers get which password; nothing is sent before Sign in is pressed (S-10).
   import { onMount } from 'svelte';
   import {

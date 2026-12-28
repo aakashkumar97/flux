@@ -11,7 +11,7 @@ const SHELL = 'src/components/Shell.svelte';
 const MESH = { plugin: 'public/plugins/mesh/mesh.js', card: 'src/components/mesh/BackhaulPanel.svelte' };
 
 /** Shared parts that say nothing about the page they are on; dialogs are not on the page until they are opened. */
-const SKIP = /^(Icon|LuciMap|NotInstalled|ManagedByGateway|LimitsNote|LazyScreen)$|(Modal|Dialog|Confirm\w*)$/;
+const SKIP = /^(Icon|LuciMap|NotInstalled|ManagedByGateway|Notice|ApSignInNote|LazyScreen)$|(Modal|Dialog|Confirm\w*)$/;
 const TITLE_CLASS = /(^|\s)hcard-title(\s|$)/;
 
 const files = new Map();

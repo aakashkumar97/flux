@@ -77,7 +77,7 @@ test('@mutate @pkpbr PK-PBR VPN policy routing: install, one unused LAN IP via w
   // HW-47: Route through defaults to the live uplink (wwan on R1), not a hardcoded wan.
   expect(targets, 'the live uplink is offered').toContain(UPLINK);
   expect(await through.inputValue(), 'defaults to the live uplink').toBe(UPLINK);
-  const off = main(page).locator('.caution').filter({ hasText: 'Policy routing is off, so these rules have no effect.' });
+  const off = main(page).locator('.notice').filter({ hasText: 'Policy routing is off, so these rules have no effect.' });
   await expect(off, 'HW-47: pbr off is shown honestly').toBeVisible();
   await main(page).getByRole('textbox', { name: 'Device IP address' }).fill(SRC);
   await through.selectOption(UPLINK);

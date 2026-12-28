@@ -2,7 +2,6 @@
    !important because they stand in for inline styles. Loaded before app.css, so its own !important rules win.
    Shorthands come before longhands. For styles used by one component only, prefer a class in that component. */
 .u-bg-accent { background: var(--accent) !important; }
-.u-bg-accent-soft { background: var(--accent-soft) !important; }
 .u-bg-band-24 { background: var(--band-24) !important; }
 .u-bg-band-beacon { background: var(--band-beacon) !important; }
 .u-bg-band-wired { background: var(--band-wired) !important; }
@@ -15,7 +14,6 @@
 .u-c-accent { color: var(--accent) !important; }
 .u-c-crit-text { color: var(--crit-text) !important; }
 .u-c-good-text { color: var(--good-text) !important; }
-.u-c-ink { color: var(--ink) !important; }
 .u-c-ink-dim { color: var(--ink-dim) !important; }
 .u-c-muted { color: var(--muted) !important; }
 .u-c-var-warn-inherit { color: var(--warn, inherit) !important; }
@@ -42,7 +40,6 @@
 .u-flex-1-1-180 { flex: 1 1 180px !important; }
 .u-flex-1-1-200 { flex: 1 1 200px !important; }
 .u-flex-1-1-240 { flex: 1 1 240px !important; }
-.u-flex-1-1-260 { flex: 1 1 260px !important; }
 .u-font-inherit { font: inherit !important; }
 .u-gap-2 { gap: 2px !important; }
 .u-gap-4 { gap: 4px !important; }
@@ -107,7 +104,6 @@
 .u-m-10-0-0 { margin: 10px 0 0 !important; }
 .u-m-10-0-16 { margin: 10px 0 16px !important; }
 .u-m-12-0-8 { margin: 12px 0 8px !important; }
-.u-m-12-18-0 { margin: 12px 18px 0 !important; }
 .u-m-n4-0-10 { margin: -4px 0 10px !important; }
 .u-opacity-0-6 { opacity: .6 !important; }
 .u-opacity-0-8 { opacity: .8 !important; }
@@ -179,7 +175,6 @@
 .u-self-flex-start { align-self: flex-start !important; }
 .u-border-bottom-0 { border-bottom: 0 !important; }
 .u-border-bottom-1-solid-line-soft { border-bottom: 1px solid var(--line-soft) !important; }
-.u-border-color-color-mix-in-srgb-accent-30p-transparent { border-color: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
 .u-border-color-line { border-color: var(--line) !important; }
 .u-radius-8 { border-radius: 8px !important; }
 .u-radius-9 { border-radius: 9px !important; }

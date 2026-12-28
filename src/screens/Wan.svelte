@@ -24,6 +24,7 @@
   import { registerUnsavedGuard } from '../lib/unsaved';
   import { pingText, wanDiff, wanLuciRows, type DiffRow } from '../lib/wanView';
   import { applyWanRun } from '../lib/wanRun';
+  import Notice from '../components/Notice.svelte';
 
   let cfg = $state<WanCfg | null>(null);
   let live = $state<WanStatus | null>(null);
@@ -177,9 +178,7 @@
 </div>
 
 {#if wanClash}
-  <div class="caution u-max-w-720 u-mb-16">
-    <span><b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {wanClash}</span>
-  </div>
+  <Notice class="u-max-w-720"><b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {wanClash}</Notice>
 {/if}
 
 {#if loading}
@@ -254,7 +253,7 @@
       </div>
     {/each}
   </div>
-  {#if reviewWarning}<div class="caution u-mb-10"><span>{reviewWarning}</span></div>{/if}
+  {#if reviewWarning}<Notice>{reviewWarning}</Notice>{/if}
   <p class="hint u-m-0">
     {tr('wan.theInternetConnectionRestartsIf', 'The internet connection restarts. If the router becomes unreachable, it restores the previous settings automatically.')}
   </p>

@@ -22,7 +22,7 @@
     type PeerOutcome
   } from '../../lib/snapshotCopies';
   import { signInToAp } from '../../lib/apSignIn';
-  import ApSignInButton from '../ApSignInButton.svelte';
+  import ApSignInNote from '../ApSignInNote.svelte';
 
   interface Props {
     readOnly: boolean;
@@ -120,19 +120,23 @@
       </button>
     </div>
     {#if rows.length > 0}
-      <ul class="sc-list">
+      <ApSignInNote nodes={rows.filter((r) => r.signIn)} disabled={busy} onSignedIn={exchange}>
+        {tr('firmware.signInWhy', 'Snapshots are not exchanged there until you sign in.')}
+      </ApSignInNote>
+      <ul class="peer-rows">
         {#each rows as r (r.ip)}
           <li>
             <span class="node-badge node-adopt">{r.name}</span>
-            {#if r.ok}
-              <span class="statechip st-ok">{tr('firmware.peerOk', 'Exchanged')}</span>
-            {:else}
-              <span class="statechip {r.signIn ? 'st-sched' : 'st-paused'}">
-                {r.signIn ? tr('wifisched.apsSignIn', 'Sign-in needed') : tr('wifisched.apsNotUpdated', 'Not updated')}
-              </span>
-              <span class="hint">{r.error}</span>
-              {#if r.signIn}<ApSignInButton ips={[r.ip]} name={r.name} disabled={busy} onSignedIn={exchange} />{/if}
-            {/if}
+            <div class="peer-state">
+              {#if r.ok}
+                <span class="statechip st-ok">{tr('firmware.peerOk', 'Exchanged')}</span>
+              {:else if r.signIn}
+                <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
+              {:else}
+                <span class="statechip st-paused">{tr('wifisched.apsNotUpdated', 'Not updated')}</span>
+                <span class="hint">{r.error}</span>
+              {/if}
+            </div>
           </li>
         {/each}
       </ul>
@@ -197,6 +201,29 @@
 </section>
 
 <style>
+  /* The longest name sets the first column, so every state starts at the same place. */
+  .peer-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    gap: 8px 10px;
+  }
+  .peer-rows li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .peer-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   /* HW-52: a copy not proven to be this router's says so under its line. */
   .peer-caution {
     display: block;

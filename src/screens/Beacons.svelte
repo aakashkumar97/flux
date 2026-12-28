@@ -1,7 +1,6 @@
 <script lang="ts">
   import { tr } from '../lib/i18n';
   import { onMount, onDestroy } from 'svelte';
-  import Icon from '../components/Icon.svelte';
   import BeaconsInfoPanel from '../components/beacons/BeaconsInfoPanel.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import BeaconsManageView from '../components/beacons/BeaconsManageView.svelte';
@@ -22,6 +21,7 @@
   import { call } from '../lib/ubus';
   import { refreshFleetUpdateChecks } from '../lib/update';
   import { enrichLivePeerHostnames } from '../lib/beaconsLive';
+  import Notice from '../components/Notice.svelte';
   import {
     BEACONS_POLL_MS,
     managedFromNode,
@@ -238,10 +238,7 @@
   />
 {:else}
   {#if clockBanner && (clockBanner.status === 'clock_suspect' || clockBanner.status === 'readonly_blocked' || clockBanner.status === 'mismatch')}
-    <div class="caution u-mb-16">
-      <Icon name="i-warn" size={18} />
-      <span>{clockBanner.message}</span>
-    </div>
+    <Notice>{clockBanner.message}</Notice>
   {/if}
 
   {#if loading || !meshInstalled}

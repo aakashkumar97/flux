@@ -4,6 +4,7 @@
   import type { MonitorConfig, MonitorSnapshot, SpeedBackend } from '../../lib/monitor';
   import { IPERF_HOSTS, NETPERF_HOSTS, autoEngineLabel, usesServer } from '../../lib/speedUptimeView';
   import { go, session } from '../../lib/stores';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     cfg: MonitorConfig;
@@ -87,14 +88,14 @@
   </p>
 {/if}
 {#if engine === 'http' && snap.tools.http && snap.tools.curl === false}
-  <div class="caution u-m-6-0-12 u-justify-space-between u-flex-wrap u-gap-10">
-    <span>
-      <b>{tr('speedEngineControls.downloadOnlyMode', 'Download-only mode:')}</b> {tr('speedEngineControls.builtIn', 'Built-in')} <span class="mono">{tr('speedEngineControls.uclientFetch', 'uclient-fetch')}</span> {tr('speedEngineControls.cannotUploadBinaryPayloadsTo', 'cannot upload binary payloads to Cloudflare. Install')} <span class="mono">{tr('speedEngineControls.curl', 'curl')}</span> {tr('speedEngineControls.forUploadSpeedTests', 'for upload speed tests.')}
-    </span>
-    {#if !$session.readOnly}<button class="btn sm primary" type="button" onclick={() => go('software')}>
+  <Notice class="u-m-6-0-12">
+    <b>{tr('speedEngineControls.downloadOnlyMode', 'Download-only mode:')}</b> {tr('speedEngineControls.builtIn', 'Built-in')} <span class="mono">{tr('speedEngineControls.uclientFetch', 'uclient-fetch')}</span> {tr('speedEngineControls.cannotUploadBinaryPayloadsTo', 'cannot upload binary payloads to Cloudflare. Install')} <span class="mono">{tr('speedEngineControls.curl', 'curl')}</span> {tr('speedEngineControls.forUploadSpeedTests', 'for upload speed tests.')}
+    {#snippet action()}
+      {#if !$session.readOnly}<button class="btn sm" type="button" onclick={() => go('software')}>
         {tr('speedEngineControls.installCurl', 'Install curl ›')}
       </button>{/if}
-  </div>
+    {/snippet}
+  </Notice>
 {/if}
 
 <style>

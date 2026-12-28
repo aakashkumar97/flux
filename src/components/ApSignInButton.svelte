@@ -1,24 +1,24 @@
 <script lang="ts">
-  // The one "Sign in" button for access points: one router, or all that need it. The page stays where it is.
+  // The "Sign in" button inside ApSignInNote: one router, or all that need it. Pages use the note, not this button.
   import { signInToAps } from '../lib/apSignIn';
   import { tr } from '../lib/i18n';
 
   interface Props {
     ips: string[];
-    /** The router's name, for a button in its own row. */
+    /** The router's name, when it is only one. */
     name?: string;
     disabled?: boolean;
-    primary?: boolean;
     onSignedIn: () => unknown;
   }
-  let { ips, name = '', disabled = false, primary = false, onSignedIn }: Props = $props();
+  let { ips, name = '', disabled = false, onSignedIn }: Props = $props();
   let busy = $state(false);
 
   async function signIn() {
     busy = true;
+    const done = onSignedIn; // the note may be gone when the window closes
     try {
       const res = await signInToAps(ips);
-      if (res.signedIn.length) await onSignedIn();
+      if (res.signedIn.length) await done();
     } finally {
       busy = false;
     }
@@ -27,7 +27,6 @@
 
 <button
   class="btn sm"
-  class:primary
   type="button"
   disabled={disabled || busy}
   onclick={signIn}

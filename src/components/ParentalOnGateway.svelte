@@ -5,28 +5,21 @@
   import { tr } from '../lib/i18n';
   import Icon from './Icon.svelte';
   import { meshMembership, gatewayFluxUrl } from '../lib/meshMembership';
+  import Notice from './Notice.svelte';
 
   const gwIp = $derived($meshMembership.gatewayIp);
   const gwUrl = $derived(gatewayFluxUrl(gwIp, location.protocol));
 </script>
 
-<div class="caution parental-gw" role="note">
-  <Icon name="i-info" size={16} />
-  <div>
-    <b>{tr('parentalOnGateway.title', 'Parental rules are set on the Gateway.')}</b>
-    {tr(
-      'parentalOnGateway.why',
-      'This access point hands out no addresses and passes its devices’ traffic on to the Gateway, so a pause, block, schedule or speed limit set here would not take effect. Rules already here can still be turned off or removed.'
-    )}
+<Notice role="note">
+  <b>{tr('parentalOnGateway.title', 'Parental rules are set on the Gateway.')}</b>
+  {tr(
+    'parentalOnGateway.why',
+    'This access point hands out no addresses and passes its devices’ traffic on to the Gateway, so a pause, block, schedule or speed limit set here would not take effect. Rules already here can still be turned off or removed.'
+  )}
+  {#snippet action()}
     {#if gwUrl}
-      <a href={gwUrl} target="_blank" rel="noopener">{tr('parentalOnGateway.openLink', 'Open the Gateway ({gatewayIp})', { gatewayIp: gwIp })} <Icon name="i-external" size={12} /></a>
+      <a class="btn sm" href={gwUrl} target="_blank" rel="noopener">{tr('parentalOnGateway.openLink', 'Open the Gateway ({gatewayIp})', { gatewayIp: gwIp })} <Icon name="i-external" size={12} /></a>
     {/if}
-  </div>
-</div>
-
-<style>
-  .parental-gw a {
-    white-space: nowrap;
-    font-weight: 600;
-  }
-</style>
+  {/snippet}
+</Notice>

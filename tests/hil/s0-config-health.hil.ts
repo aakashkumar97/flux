@@ -39,9 +39,9 @@ test('@mutate @a9 A9 Config Health: Sign in (empty password), Rescan, Fix All â†
 
   await signIn(page, GW);
   await openRoute(page, 'health');
-  await main(page).getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await main(page).getByRole('button', { name: /^Sign in to / }).first().click();
   expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
-  await expect(main(page).getByRole('button', { name: 'Sign in', exact: true }), 'no router left to sign in').toHaveCount(0, { timeout: 60_000 });
+  await expect(main(page).getByRole('button', { name: /^Sign in to / }), 'no router left to sign in').toHaveCount(0, { timeout: 60_000 });
   await main(page).getByRole('button', { name: 'Rescan Fleet' }).click();
   await expect(main(page)).toContainText('Stock WAN rule "Allow-Ping" is disabled', { timeout: 90_000 });
   await expect(main(page)).toContainText('DNS rebinding protection is disabled');
@@ -64,7 +64,7 @@ test('@mutate @a9 A9 Config Health: Sign in (empty password), Rescan, Fix All â†
   const card = (pg: Page) => main(pg).locator('.panel').filter({ hasText: '192.168.1.2' });
   await expect(card(p2)).toContainText('Gateway password', { timeout: 60_000 });
   console.log(`A9 fresh-tab R2 card: ${(await card(p2).innerText()).replace(/\n+/g, ' | ').slice(0, 300)}`);
-  await card(p2).getByRole('button', { name: 'Sign in', exact: true }).click();
+  await main(p2).getByRole('button', { name: /^Sign in to / }).click();
   expect(await useGatewayPassword(p2), 'sign-in form shown').toBe(true);
   await openRoute(p2, 'health');
   await expect(card(p2).getByRole('button', { name: 'Manage' }), 'R2 signed in').toBeVisible({ timeout: 90_000 });

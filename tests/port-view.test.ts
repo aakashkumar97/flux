@@ -36,7 +36,7 @@ test('Overview ports card pages through the Gateway and every node, with sign-in
   assert.match(map, /\{ ip: gatewayIp, name: gatewayApLabel, cls: roleCls\(gatewayIp \|\| 'gateway'\), self: true \}/, 'page 1 is this router');
   assert.match(map, /getHardwareTelemetry\(getBeaconClient\(ip\)\)/, "node ports via the node's own session");
   assert.match(map, /state: 'locked'/);
-  assert.match(map, /Sign in to <b>\{portPage\?\.name\}<\/b> to see its ports/);
+  assert.match(map, /<ApSignInNote nodes=\{locked\}/);
   assert.match(map, /<span class="\{portPage\?\.cls\}/, 'name in the node role colour');
   assert.match(map, /aria-label="Previous router"/);
   assert.match(read('src/components/PortRack.svelte'), /createPortLedStore\(\)/);

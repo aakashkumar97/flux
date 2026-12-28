@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { signInToAp } from '../../lib/apSignIn';
+  import { signInRequest, signInToAp } from '../../lib/apSignIn';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import { forgetKnownAp } from '../../lib/knownAps';
   import { tr } from '../../lib/i18n';
   // Beacons: remove a beacon (Gateway) or leave the network (Adopted/Monitored AP), with its internet limits.
@@ -161,7 +162,7 @@
 </script>
 
 <Modal
-  open={Boolean(removeTarget)}
+  open={Boolean(removeTarget) && !$signInRequest}
   title={removeTarget
     ? isAgent
       ? LEAVE_NETWORK.title
@@ -212,9 +213,17 @@
       </label>
     {/if}
     {#if !removeSignedIn && removeTarget.online !== false}
-      <p class="hint u-m-0-0-8">
-        {tr('beaconsRemoveModal.notSignedInLeave', 'You are not signed in to this router, so Remove first opens its sign-in. Only then can it leave the mesh, and erase its passwords or restore its backup.')}
-      </p>
+      {@const target = removeTarget}
+      <ApSignInNote
+        nodes={[{ ip: target.ip ?? '', name: target.name }]}
+        disabled={removingBeacon}
+        onSignedIn={() => openRemoveModal(target)}
+      >
+        {tr(
+          'beaconsRemoveModal.signInWhy',
+          'Only after you sign in can it leave the mesh, and erase its passwords or restore its backup.'
+        )}
+      </ApSignInNote>
       <label class="followlbl u-flex u-items-flex-start u-gap-8 u-fs-13-5 u-mb-12">
         <input type="checkbox" bind:checked={removeDropOnly} class="u-mt-3" />
         <span>{tr('beaconsRemoveModal.dropOnlyLabel', "Only drop it from this list, without signing in (for a router you don't recognise). It keeps its mesh settings.")}</span>

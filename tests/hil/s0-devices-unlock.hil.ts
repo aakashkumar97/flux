@@ -16,7 +16,7 @@ test.afterAll(() => {
 async function unlock(page: Page) {
   await signIn(page, GW);
   await openRoute(page, 'devices');
-  await main(page).getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await main(page).getByRole('button', { name: /^Sign in to / }).first().click();
 }
 
 test('@mutate @dv4 DV4 Devices sign-in with an empty password: works with no password, refused with one', async ({ page }) => {
@@ -25,7 +25,7 @@ test('@mutate @dv4 DV4 Devices sign-in with an empty password: works with no pas
   await unlock(page);
   expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
   await expect.poll(() => toasts(page), { timeout: 20_000 }).toContainEqual(expect.stringMatching(/^Signed in to /));
-  await expect(main(page).getByRole('button', { name: 'Sign in', exact: true }), 'nothing left to sign in').toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /^Sign in to / }), 'nothing left to sign in').toHaveCount(0);
 
   sh(AP, "printf 'HilTmp-dv4-9x\\nHilTmp-dv4-9x\\n' | passwd root >/dev/null 2>&1");
   expect(blank(), 'temporary password set').toBe(false);

@@ -132,7 +132,7 @@ test('@mutate @s0w W2 Main Wi-Fi 5 GHz on the radio with the STA uplink: AP foll
   await signIn(page, GW);
   await openBand(page, '5 GHz');
   const main = page.locator('.main');
-  const banner = await page.locator('.banner-warn').allInnerTexts();
+  const banner = await page.locator('.main .notice').allInnerTexts();
   console.log('W2 uplink banner:', banner.join(' | ') || '(none)');
   await main.getByRole('checkbox', { name: 'Enable this SSID' }).check({ force: true });
   await main.getByRole('textbox', { name: 'Network name (SSID)' }).fill(SSID5);

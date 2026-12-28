@@ -5,6 +5,7 @@
   import type { SegmentsSnapshot } from '../../lib/segments';
   import type { PortMode, Segment } from '../../lib/segmentsModel';
   import { connectedSummary } from '../../lib/segmentWizard';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     form: Segment;
@@ -30,9 +31,7 @@
     </div>
   </div>
   {#if snapshot.inventory.needsVlanMigration}
-    <div class="top-banner banner-warn u-m-0">
-      <span>{tr('swPortsSection.enableVlanModeOnThe', 'Enable VLAN Mode on the Segments page first to assign wired ports, or continue for Wi-Fi only.')}</span>
-    </div>
+    <Notice class="u-m-0">{tr('swPortsSection.enableVlanModeOnThe', 'Enable VLAN Mode on the Segments page first to assign wired ports, or continue for Wi-Fi only.')}</Notice>
   {:else}
     <SegmentPortMap
       mode="picker"

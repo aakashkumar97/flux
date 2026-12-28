@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tr } from '../../lib/i18n';
   // Beacons: the routers in this network, their status, and Sync now / Manage / Remove (Leave on an AP).
-  import ApSignInButton from '../ApSignInButton.svelte';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import Icon from '../Icon.svelte';
   import AutoRefreshBadge from '../AutoRefreshBadge.svelte';
   import { nodeBadge, nodeKindOf } from '../../lib/fleet';
@@ -58,11 +58,11 @@
     )
   );
 
-  let signInIps = $derived(
+  let signInNodes = $derived(
     isAgent
       ? []
       : visibleRouters.flatMap((n) =>
-          n.ip && !n.self && n.role !== 'controller' && n.online !== false && (!$beaconAuthStates[n.ip]?.authenticated || n.paired === 'no') ? [n.ip] : []
+          n.ip && !n.self && n.role !== 'controller' && n.online !== false && (!$beaconAuthStates[n.ip]?.authenticated || n.paired === 'no') ? [{ ip: n.ip, name: n.name }] : []
         )
   );
   let hasAdopted = $derived(
@@ -95,6 +95,9 @@
   }
 </script>
 
+<ApSignInNote nodes={signInNodes} onSignedIn={() => load(true)}>
+  {tr('beaconsList.signInWhy', 'Flux cannot manage or sync an access point until you sign in.')}
+</ApSignInNote>
 <div class="panel u-mb-16">
   <div class="panel-h">
     <h2>{tr('beaconsList.beaconsInNetwork', 'Beacons in network')} <span class="cnt-pill">{visibleRouters.length}</span></h2>
@@ -111,9 +114,6 @@
         <button class="btn sm primary" type="button" onclick={() => go('hub-system', 'software')}>
           {tr('beaconsList.updateBeacons', 'Update Beacons ({beaconCount})', { beaconCount: $pendingUpdateSummary.beaconCount })}
         </button>
-      {/if}
-      {#if signInIps.length && !$session.readOnly}
-        <ApSignInButton ips={signInIps} onSignedIn={() => load(true)} />
       {/if}
       <button class="btn sm" type="button" disabled={refreshingNodes} onclick={() => load(true)}>
         <span class="spin-ic" class:spinning={refreshingNodes}><Icon name="i-refresh" size={14} /></span> {tr('common.refresh', 'Refresh')}

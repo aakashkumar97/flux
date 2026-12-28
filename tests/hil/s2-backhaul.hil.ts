@@ -57,7 +57,7 @@ test('@mutate @bh1 BH1 Wireless Backhaul: set up, 90 s without the cable, remove
   test.setTimeout(900_000);
   await signIn(page, GW);
   await openRoute(page, 'devices');
-  await page.locator('.main').getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await page.locator('.main').getByRole('button', { name: /^Sign in to / }).first().click();
   expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
 
   let row = await openCard(page);

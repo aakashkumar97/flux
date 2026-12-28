@@ -491,7 +491,7 @@ details.adv + .form-actions,
 textarea + .form-actions,
 .ap-note + .form-actions,
 .ap-subbox + .form-actions{border-top:0;margin-top:0;padding-top:16px}
-.main .panel[style*="max-width"],.main details.adv[style*="max-width"],.main .devrow2[style*="max-width"],.main .caution[style*="max-width"],.main .panel[class*="u-max-w-"],.main details.adv[class*="u-max-w-"],.main .devrow2[class*="u-max-w-"],.main .caution[class*="u-max-w-"]{width:100%;margin-inline:auto}
+.main .panel[style*="max-width"],.main details.adv[style*="max-width"],.main .devrow2[style*="max-width"],.main .notice[style*="max-width"],.main .panel[class*="u-max-w-"],.main details.adv[class*="u-max-w-"],.main .devrow2[class*="u-max-w-"],.main .notice[class*="u-max-w-"]{width:100%;margin-inline:auto}
 /* Settings column for new code (no inline style): same width as Administration, centred. */
 .main .panel.narrow{max-width:740px;width:100%;margin-inline:auto}
 .btn:disabled,.btn[disabled]{background:var(--panel-2)!important;background-image:none!important;border-color:var(--line)!important;color:var(--muted)!important;box-shadow:none!important;opacity:.72;cursor:not-allowed;filter:none!important;transform:none!important}
@@ -507,7 +507,7 @@ input:disabled,select:disabled,textarea:disabled{background-color:var(--panel-2)
 .toggle input:checked ~ .knob{left:23px}
 .toggle input:focus-visible + .track{box-shadow:0 0 0 3px var(--accent-soft)}
 
-/* ---- Cards / chips / caution ---- */
+/* ---- Cards / chips (messages: components/Notice.svelte) ---- */
 .cardgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
 .gcard{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--panel);display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);min-width:0}
 .gcard.off .form-row,.gcard.off .followlbl{opacity:.6;transition:opacity .15s}
@@ -517,8 +517,6 @@ input:disabled,select:disabled,textarea:disabled{background-color:var(--panel-2)
 .gcard input[type=text],.gcard select{width:100%;max-width:100%;min-width:0}
 .chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);margin:2px 6px 2px 0;font-family:var(--font-body)}
 .panel-h h2 .chip{margin:0;font-size:13px}
-.caution{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);color:var(--ink);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;display:flex;gap:11px;align-items:flex-start;margin-bottom:18px}
-.caution svg{color:var(--warn-text);flex:0 0 auto;margin-top:1px}
 
 /* ---- Device rows / schedule / status chips ---- */
 .devrow2{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 15px;background:var(--panel);margin-bottom:10px}
@@ -570,13 +568,6 @@ body:has(.unsaved-bar) .toasts{bottom:134px}
 @media (max-width:600px){.toasts{bottom:12px;right:12px;left:12px;max-width:none}body:has(.unsaved-bar) .toasts{bottom:170px}.toast{min-width:0;width:100%;max-width:none}}
 @keyframes slidein{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
 
-.top-banner{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:11px 15px;border-radius:12px;font-size:14px;margin-bottom:16px;border:1px solid var(--line)}
-.top-banner span{flex:1 1 240px}
-.top-banner .btn{flex-shrink:0}
-.banner-crit{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 35%,transparent);color:var(--ink)}
-.banner-crit svg{color:var(--crit-text);flex:0 0 auto}
-.banner-warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--ink)}
-.banner-warn svg{color:var(--warn-text);flex:0 0 auto}
 .link-btn{background:none;border:0;color:var(--accent-deep);font-weight:600;cursor:pointer;padding:0 4px;text-decoration:underline;font-size:inherit}
 :root[data-theme="dark"] .link-btn{color:#7aa3f2}
 

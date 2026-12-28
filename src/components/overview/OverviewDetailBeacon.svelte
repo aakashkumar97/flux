@@ -37,7 +37,7 @@
   </div>
   <div class="ro-row">
     <span class="ro-tag">{tr('overviewDetailBeacon.beaconSession', 'Beacon session')}</span><span class="ro-val">
-      {node.authenticated ? tr('overviewDetailBeacon.signedIn', 'Signed in') : tr('overviewDetailBeacon.notSignedIn', 'Not signed in')}
+      {node.authenticated ? tr('overviewDetailBeacon.signedIn', 'Signed in') : tr('apSignIn.notSignedIn', 'Not signed in')}
     </span>
   </div>
 </div>

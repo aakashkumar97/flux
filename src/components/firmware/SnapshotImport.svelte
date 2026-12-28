@@ -13,6 +13,7 @@
     type ImportedSnapshot
   } from '../../lib/snapshotCopies';
   import Modal from '../Modal.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     /** The snapshot to restore, or null when nothing is being restored. */
@@ -111,9 +112,8 @@
     </p>
   {/if}
   {#if preview && !preview.sameDevice}
-    <div class="caution si-dev">
-      <p>
-        {tr(
+    <Notice>
+      {tr(
           'firmware.snapDevWarn',
           'Taken on {from} ({release}); this router is {model}. Network ports, radios and switch settings may not fit and could cut you off until rollback.',
           {
@@ -122,26 +122,17 @@
             model: preview.model || '—'
           }
         )}
-      </p>
       <label class="si-check">
         <input type="checkbox" bind:checked={otherDeviceOk} />
         {tr('firmware.snapDevOk', 'Restore onto this router anyway')}
       </label>
-    </div>
+    </Notice>
   {/if}
 </Modal>
 
 <style>
   .si-note {
     margin: 0 0 12px;
-  }
-  .si-dev {
-    display: grid;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .si-dev p {
-    margin: 0;
   }
   .si-check {
     display: inline-flex;

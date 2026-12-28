@@ -5,6 +5,7 @@
   import { session } from '../../lib/stores';
   import { orphanPortsText, portModeLabel } from '../../lib/segmentsView';
   import SegmentPortMap from '../SegmentPortMap.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     snap: SegmentsSnapshot;
@@ -39,17 +40,17 @@
   </div>
   <div class="panel-b u-p-14-20">
     {#if orphanPorts.length}
-      <div class="top-banner banner-warn u-m-0-0-12 u-flex-wrap u-gap-10" role="alert">
-        <span class="u-flex-1-1-240">
-          <b>{orphanPortsText(orphanPorts)}</b>
-          {tr('segments.devicesPluggedInThereGet', 'Devices plugged in there get no connection.')}
-        </span>
-        {#if !$session.readOnly}
-          <button type="button" class="btn sm primary" disabled={returningPorts} onclick={onReturnPorts}>
-            {returningPorts ? tr('common.applying', 'Applying…') : tr('segments.returnToMainLan', 'Return to Main LAN')}
-          </button>
-        {/if}
-      </div>
+      <Notice role="alert">
+        <b>{orphanPortsText(orphanPorts)}</b>
+        {tr('segments.devicesPluggedInThereGet', 'Devices plugged in there get no connection.')}
+        {#snippet action()}
+          {#if !$session.readOnly}
+            <button type="button" class="btn sm" disabled={returningPorts} onclick={onReturnPorts}>
+              {returningPorts ? tr('common.applying', 'Applying…') : tr('segments.returnToMainLan', 'Return to Main LAN')}
+            </button>
+          {/if}
+        {/snippet}
+      </Notice>
     {/if}
     <SegmentPortMap
       mode="matrix"

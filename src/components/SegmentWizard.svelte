@@ -22,6 +22,7 @@
   import { applySegmentWizard, stagePreview } from '../lib/segmentWizardRun';
   import type { DiffLine } from '../lib/uciTx';
   import { toast } from '../lib/toast';
+  import Notice from './Notice.svelte';
 
   interface Props {
     open: boolean;
@@ -129,14 +130,12 @@
       <SwAccessRules bind:form />
 
       {#if stepErrors.length}
-        <div class="top-banner banner-warn sw-errors u-m-0 u-items-flex-start" role="status">
-          <div>
-            <strong>{tr('segmentWizard.toContinue', 'To continue:')}</strong>
-            <ul class="u-m-4-0-0 u-pl-18">
-              {#each stepErrors as e, i (i)}<li>{e}</li>{/each}
-            </ul>
-          </div>
-        </div>
+        <Notice class="u-m-0" role="status">
+          <strong>{tr('segmentWizard.toContinue', 'To continue:')}</strong>
+          <ul class="u-m-4-0-0 u-pl-18">
+            {#each stepErrors as e, i (i)}<li>{e}</li>{/each}
+          </ul>
+        </Notice>
       {/if}
     {:else}
       <SwReviewStep

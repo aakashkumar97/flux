@@ -3,13 +3,13 @@
   // Beacon Software tab → Flux updates: check the beacon's feed and update Flux on it.
   import { OPENWRT_LAN_IP } from '../../lib/defaults';
   import Help from '../Help.svelte';
-  import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
   import { checkForUpdate, applyUpdate, type UpdateCheck } from '../../lib/update';
   import { toast } from '../../lib/toast';
   import { errorText } from '../../lib/errors';
   import { session } from '../../lib/stores';
   import type { UbusClient } from '../../lib/ubus';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     client: () => UbusClient;
@@ -112,26 +112,21 @@
       </div>
     {:else if updCheck?.problem}
       <div class="u-flex u-items-center u-gap-14 u-flex-wrap">
-        <div class="caution u-m-0 u-flex-1 u-min-w-220">
-          <Icon name="i-pkg" size={20} />
-          <div>
-            <div>{updCheck.problem}</div>
-            {#if isMonitored}
-              <div class="hint u-mt-4">
-                {tr('apSelfUpdate.onAMonitoredApVerify', 'On a Monitored AP, verify its WAN port has Internet access or set LAN Gateway & DNS to your Gateway address ({OPENWRT_LAN_IP}) under', { OPENWRT_LAN_IP: gatewayIp || OPENWRT_LAN_IP })} <b>{tr('apSelfUpdate.lanWan', 'LAN & WAN')}</b>.
-              </div>
-            {/if}
-          </div>
-        </div>
+        <Notice class="u-m-0 u-flex-1 u-min-w-220">
+          <div>{updCheck.problem}</div>
+          {#if isMonitored}
+            <div class="hint u-mt-4">
+              {tr('apSelfUpdate.onAMonitoredApVerify', 'On a Monitored AP, verify its WAN port has Internet access or set LAN Gateway & DNS to your Gateway address ({OPENWRT_LAN_IP}) under', { OPENWRT_LAN_IP: gatewayIp || OPENWRT_LAN_IP })} <b>{tr('apSelfUpdate.lanWan', 'LAN & WAN')}</b>.
+            </div>
+          {/if}
+        </Notice>
         <button class="btn primary" type="button" onclick={doBeaconCheckUpdate} disabled={updChecking}>
           {updChecking ? tr('common.checking', 'Checking…') : tr('common.checkForUpdates', 'Check for updates')}
         </button>
       </div>
     {:else if updCheck?.feed === false}
       <div class="u-flex u-items-center u-gap-14 u-flex-wrap">
-        <div class="caution u-m-0 u-flex-1 u-min-w-220">
-          <Icon name="i-pkg" size={20} /><span>{tr('apSelfUpdate.theFluxPackageFeedIs', 'The Flux package feed is not configured on this beacon yet.')}</span>
-        </div>
+        <Notice class="u-m-0 u-flex-1 u-min-w-220">{tr('apSelfUpdate.theFluxPackageFeedIs', 'The Flux package feed is not configured on this beacon yet.')}</Notice>
         <button class="btn" type="button" onclick={doBeaconCheckUpdate} disabled={updChecking}>
           {updChecking ? tr('common.checking', 'Checking…') : tr('common.checkForUpdates', 'Check for updates')}
         </button>

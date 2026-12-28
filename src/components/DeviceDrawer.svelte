@@ -3,7 +3,7 @@
   import { dialogFocus } from '../lib/a11y';
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
-  import LimitsNote from './LimitsNote.svelte';
+  import Notice from './Notice.svelte';
   import Modal from './Modal.svelte';
   import DrawerSummary from './drawer/DrawerSummary.svelte';
   import DrawerAddress from './drawer/DrawerAddress.svelte';
@@ -55,7 +55,7 @@
     type LimitStep
   } from '../lib/limitChanges';
   import { nodeNameOf } from '../lib/nodeNames';
-  import { signInToAp } from '../lib/apSignIn';
+  import ApSignInNote from './ApSignInNote.svelte';
   import type { UbusClient } from '../lib/ubus';
   import { isIpv4 } from '../lib/validate';
   import { failText, toast } from '../lib/toast';
@@ -246,9 +246,6 @@
     go('parental');
   }
 
-  async function signIn(ip: string) {
-    if ((await signInToAp(ip)) && row) await loadTarget(row.mac);
-  }
   async function doKick() {
     if (!row?.ifname) return;
     busy = true;
@@ -303,19 +300,19 @@
         <DrawerSummary {row} {limits} {fleetBeacons} {fleetSelf} />
 
         {#if !$session.readOnly}
-          {#if !gate.ok}
-            <LimitsNote warn flush>
-              {gate.reason}
-              {#snippet action()}
-              {#if signInIp}
-                <button class="btn sm" type="button" onclick={() => signIn(signInIp)} disabled={busy}>{tr('common.signIn', 'Sign in')}</button>
-              {/if}
-              {/snippet}
-            </LimitsNote>
+          {#if signInIp}
+            <ApSignInNote nodes={[{ ip: signInIp }]} disabled={busy} onSignedIn={() => row && loadTarget(row.mac)}>
+              {tr(
+                'parentalControls.signInToChange',
+                'It gives this device its internet and keeps its limits. Sign in to change them.'
+              )}
+            </ApSignInNote>
+          {:else if !gate.ok}
+            <Notice class="u-m-0">{gate.reason}</Notice>
           {:else if target.kind === 'node'}
-            <LimitsNote flush role="note">
-                {tr('deviceDrawer.itsNameStaticIpAnd', 'Its name, static IP and limits are kept on')} <b>{$nodeNameOf(target.ip, target.ip)}</b>{tr('deviceDrawer.thatRouterGivesItIts', ': that router gives it its network.')}
-            </LimitsNote>
+            <Notice tone="info" role="note" class="u-m-0">
+              {tr('deviceDrawer.itsNameStaticIpAnd', 'Its name, static IP and limits are kept on')} <b>{$nodeNameOf(target.ip, target.ip)}</b>{tr('deviceDrawer.thatRouterGivesItIts', ': that router gives it its network.')}
+            </Notice>
           {/if}
 
           <DrawerAddress

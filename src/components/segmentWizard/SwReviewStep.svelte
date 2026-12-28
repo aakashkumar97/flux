@@ -6,6 +6,7 @@
   import { collectOwnedSections, type Segment, type ValidationResult } from '../../lib/segmentsModel';
   import type { DiffLine } from '../../lib/uciTx';
   import { PRESET_VISUAL, movedDevices, reviewRows } from '../../lib/segmentWizard';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     form: Segment;
@@ -27,17 +28,15 @@
 
 <div class="sw-review">
   {#if moved.length}
-    <div class="top-banner banner-warn u-m-0 u-items-flex-start" role="alert">
-      <div>
-        <strong>{tr('swReviewStep.theseDevicesWillLoseThe', 'These devices will lose the Main LAN:')}</strong>
-        <ul class="u-m-4-0-0 u-pl-18">
-          {#each moved as d, i (i)}<li>{d.port.toUpperCase()}: {d.label}</li>{/each}
-        </ul>
-        <span class="muted u-fs-12">
-          {tr('swReviewStep.ifOneOfThemIs', 'If one of them is the computer you are using, you will not be able to confirm and the router restores the previous ports after 60 seconds.')}
-        </span>
-      </div>
-    </div>
+    <Notice class="u-m-0" role="alert">
+      <strong>{tr('swReviewStep.theseDevicesWillLoseThe', 'These devices will lose the Main LAN:')}</strong>
+      <ul class="u-m-4-0-0 u-pl-18">
+        {#each moved as d, i (i)}<li>{d.port.toUpperCase()}: {d.label}</li>{/each}
+      </ul>
+      <span class="muted u-fs-12">
+        {tr('swReviewStep.ifOneOfThemIs', 'If one of them is the computer you are using, you will not be able to confirm and the router restores the previous ports after 60 seconds.')}
+      </span>
+    </Notice>
   {/if}
   <div class="sw-summary-card">
     <div class="sw-sum-head">
@@ -63,22 +62,20 @@
   </div>
 
   {#if validation.errors.length}
-    <div class="top-banner banner-crit u-m-0 u-items-flex-start">
-      <div>
-        <strong>{tr('swReviewStep.fixBeforeApplying', 'Fix before applying:')}</strong>
-        <ul class="u-m-4-0-0 u-pl-18">
-          {#each validation.errors as e, i (i)}<li>{e}</li>{/each}
-        </ul>
-      </div>
-    </div>
+    <Notice tone="crit" class="u-m-0">
+      <strong>{tr('swReviewStep.fixBeforeApplying', 'Fix before applying:')}</strong>
+      <ul class="u-m-4-0-0 u-pl-18">
+        {#each validation.errors as e, i (i)}<li>{e}</li>{/each}
+      </ul>
+    </Notice>
   {/if}
 
   {#if validation.warnings.length}
-    <div class="top-banner banner-warn u-m-0 u-items-flex-start">
+    <Notice class="u-m-0">
       <ul class="u-m-0 u-pl-18">
         {#each validation.warnings as w, i (i)}<li>{w}</li>{/each}
       </ul>
-    </div>
+    </Notice>
   {/if}
 
   {#if editing}

@@ -4,6 +4,7 @@
   import { copyText as copyToClipboard } from '../../lib/clipboard';
   import Icon from '../Icon.svelte';
   import { toast } from '../../lib/toast';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     code: string;
@@ -33,12 +34,14 @@
 </script>
 
 {#if error || expired}
-  <div class="caution u-mt-12 u-justify-space-between u-flex-wrap u-gap-10" role="alert">
-    <span>{error || tr('beaconsPairingCodes.expired', 'This join code has expired. Make a new one to add a router.')}</span>
-    <button class="btn sm primary" type="button" disabled={busy} onclick={onNew}>
-      {busy ? tr('beaconsPairingCodes.making', 'Making…') : tr('beaconsPairingCodes.newCode', 'New join code')}
-    </button>
-  </div>
+  <Notice class="u-mt-12" role="alert">
+    {error || tr('beaconsPairingCodes.expired', 'This join code has expired. Make a new one to add a router.')}
+    {#snippet action()}
+      <button class="btn sm" type="button" disabled={busy} onclick={onNew}>
+        {busy ? tr('beaconsPairingCodes.making', 'Making…') : tr('beaconsPairingCodes.newCode', 'New join code')}
+      </button>
+    {/snippet}
+  </Notice>
 {/if}
 {#if !expired && (code || !error)}
   <div class="form-row">

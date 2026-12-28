@@ -24,6 +24,7 @@
   import { session } from '../../lib/stores';
   import type { UbusClient } from '../../lib/ubus';
   import LoadFailed from '../LoadFailed.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     client: () => UbusClient;
@@ -203,7 +204,7 @@
 
   {#if swList && !swList.managed}
     <div class="panel u-shadow-none">
-      <div class="panel-b"><div class="caution"><Icon name="i-pkg" size={20} /><span>{swList.message}</span></div></div>
+      <div class="panel-b"><Notice>{swList.message}</Notice></div>
     </div>
   {:else if swList}
     <ApPackageList {client} {swList} {swBusy} {swInstalledNames} {doInstallPkg} bind:removePkgTarget />

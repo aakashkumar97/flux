@@ -90,7 +90,7 @@ test('@mutate @ac1 AC1 Automatic channel: UI to both routers, measuring, suggest
   const uplink = uplinkOf(GW);
   await signIn(page, GW);
   await openRoute(page, 'devices');
-  await main(page).getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await main(page).getByRole('button', { name: /^Sign in to / }).first().click();
   expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
   await openRoute(page, 'channels');
 

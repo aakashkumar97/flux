@@ -6,6 +6,7 @@
   import { sshLockoutProblem, type SshCfg } from '../../lib/system';
   import Help from '../Help.svelte';
   import PasswordInput from '../PasswordInput.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     pw1: string;
@@ -93,7 +94,7 @@
           ></textarea>
         </div>
       </div>
-      {#if lockout}<div class="top-banner banner-warn u-m-0-0-12" role="alert">{lockout}</div>{/if}
+      {#if lockout}<Notice role="alert">{lockout}</Notice>{/if}
       {#if !$session.readOnly}<div class="form-actions">
           <button class="btn primary" onclick={onSaveSsh} disabled={busy || Boolean(lockout)}>{tr('adminSecurity.saveSsh', 'Save SSH')}</button>
         </div>{/if}

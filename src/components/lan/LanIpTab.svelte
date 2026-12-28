@@ -9,6 +9,7 @@
   import { session } from '../../lib/stores';
   import type { LanCfg } from '../../lib/lan';
   import { LEASE_PRESETS, leaseMatches } from '../../lib/lanView';
+  import Notice from '../Notice.svelte';
   import {
     dhcpOctetsToStartLimit,
     formatDhcpPoolRange,
@@ -197,14 +198,14 @@
         </div>
       </div>
       {#if poolCrossesBlock}
-        <div class="top-banner banner-warn u-m-0-0-12" role="note">
+        <Notice role="note">
           {tr('lanIpTab.thisAddressPoolSpansMore', 'This address pool spans more than one block of 256 addresses ({v}), so it is kept as it is here. Change it in LuCI (Network → Interfaces → LAN → DHCP Server).', { v: formatDhcpPoolRange(
             cfg.ipaddr,
             cfg.netmask,
             cfg.start,
             cfg.limit
           ) })}
-        </div>
+        </Notice>
       {/if}
       <div class="form-row">
         <div class="lbl">

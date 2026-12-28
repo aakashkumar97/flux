@@ -40,6 +40,7 @@
   import { refreshMeshMembership } from '../lib/meshMembership';
   // Static: apMode is already in this chunk via pluginApi, so a lazy import() split nothing (U-BUILD-apmode-import).
   import { finalizeApServices, finalizeRouterServices, gwSvcFromQuery } from '../lib/apMode';
+  import Notice from './Notice.svelte';
 
   let sidebarOpen = $state(false);
   let mainEl = $state<HTMLElement>();
@@ -248,23 +249,19 @@
 
   <main bind:this={mainEl} class="main" data-page-id={activePageId} use:autoLabelFormRows>
     {#if !$routerReachable}
-      <div class="top-banner banner-crit" role="alert">
-        <Icon name="i-warn" size={18} />
-        <span><b>{tr('shell.routerUnreachable', 'Router unreachable.')}</b> {tr('shell.retryingConnectionAutomatically', 'Retrying connection automatically…')}</span>
-      </div>
+      <Notice tone="crit" role="alert"><b>{tr('shell.routerUnreachable', 'Router unreachable.')}</b> {tr('shell.retryingConnectionAutomatically', 'Retrying connection automatically…')}</Notice>
     {/if}
 
     {#if plainHttp && !$httpWarnDismissed}
-      <div class="top-banner banner-warn" role="status">
-        <Icon name="i-lock" size={18} />
-        <span>
-          {tr('shell.connectedOverUnencryptedHttp', 'Connected over unencrypted HTTP.')}
-          <button class="link-btn" type="button" onclick={() => go('admin')}>{tr('shell.enableHttpsInAdministration', 'Enable HTTPS in Administration ›')}</button>
-        </span>
-        <button class="toast-x" type="button" onclick={() => httpWarnDismissed.set(true)} aria-label={tr('shell.dismissHttpWarning', 'Dismiss HTTP warning')}>
-          <Icon name="i-x" size={14} />
-        </button>
-      </div>
+      <Notice role="status">
+        {tr('shell.connectedOverUnencryptedHttp', 'Connected over unencrypted HTTP.')}
+        <button class="link-btn" type="button" onclick={() => go('admin')}>{tr('shell.enableHttpsInAdministration', 'Enable HTTPS in Administration ›')}</button>
+        {#snippet action()}
+          <button class="toast-x" type="button" onclick={() => httpWarnDismissed.set(true)} aria-label={tr('shell.dismissHttpWarning', 'Dismiss HTTP warning')}>
+            <Icon name="i-x" size={14} />
+          </button>
+        {/snippet}
+      </Notice>
     {/if}
 
     {#key $route}

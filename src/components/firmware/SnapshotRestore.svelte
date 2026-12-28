@@ -7,6 +7,7 @@
   import { fetchPendingDiffs } from '../../lib/uciTx';
   import { previewSnapshot, stageSnapshotRestore, type SnapshotMeta, type SnapshotPreview } from '../../lib/snapshots';
   import Modal from '../Modal.svelte';
+  import Notice from '../Notice.svelte';
 
   let { target, onDone }: { target: SnapshotMeta | null; onDone: () => void } = $props();
 
@@ -105,9 +106,8 @@
   onConfirm={confirm}
 >
   {#if preview && !preview.sameDevice}
-    <div class="caution sr-dev">
-      <p>
-        {tr(
+    <Notice>
+      {tr(
           'firmware.snapDevWarn',
           'Taken on {from} ({release}); this router is {model}. Network ports, radios and switch settings may not fit and could cut you off until rollback.',
           {
@@ -116,24 +116,15 @@
             model: preview.model || '—'
           }
         )}
-      </p>
       <label class="sr-check">
         <input type="checkbox" bind:checked={otherDeviceOk} />
         {tr('firmware.snapDevOk', 'Restore onto this router anyway')}
       </label>
-    </div>
+    </Notice>
   {/if}
 </Modal>
 
 <style>
-  .sr-dev {
-    display: grid;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .sr-dev p {
-    margin: 0;
-  }
   .sr-check {
     display: inline-flex;
     align-items: center;

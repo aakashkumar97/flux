@@ -1,7 +1,6 @@
 <script lang="ts">
   import { tr } from '../lib/i18n';
   import { pageMeta } from '../lib/stores';
-  import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import ApModeCards from '../components/accessPoint/ApModeCards.svelte';
@@ -22,6 +21,7 @@
   import { AP_SUGGESTED_IP, DEFAULT_NETMASK, OPENWRT_LAN_IP } from '../lib/defaults';
   import { scan, type ScanResult } from '../lib/repeater';
   import { toast } from '../lib/toast';
+  import Notice from '../components/Notice.svelte';
 
   let st = $state<ApState | null>(null);
   let loading = $state(true);
@@ -150,12 +150,9 @@
   </div>
 {:else}
   {#if st.currentMode === 'wireless_repeater' && !st.lanDhcpOff}
-    <div class="caution u-max-w-760 u-m-0-auto-16">
-      <Icon name="i-wifi" size={18} />
-      <div>
-        {tr('accessPoint.thisRouterIsCurrentlyUsing', 'This router is currently using')} <b>{tr('accessPoint.wiFi', 'Wi-Fi ({v})', { v: st.staUplink?.ssid || st.staUplink?.network || 'wwan' })}</b> {tr('accessPoint.asItsUpstreamInternetConnection', 'as its upstream internet connection while running DHCP and NAT on LAN (set up via')} <b>{tr('accessPoint.extendWiFi', 'Extend Wi-Fi')}</b> {tr('accessPoint.repeaterIfItIsYour', '/ Repeater). If it is your primary router, keep it here — or click')} <b>{tr('common.gateway', 'Gateway')}</b> {tr('accessPoint.ifYouSwitchBackTo', 'if you switch back to a wired Ethernet WAN cable.')}
-      </div>
-    </div>
+    <Notice class="u-max-w-760 u-m-0-auto-16">
+      {tr('accessPoint.thisRouterIsCurrentlyUsing', 'This router is currently using')} <b>{tr('accessPoint.wiFi', 'Wi-Fi ({v})', { v: st.staUplink?.ssid || st.staUplink?.network || 'wwan' })}</b> {tr('accessPoint.asItsUpstreamInternetConnection', 'as its upstream internet connection while running DHCP and NAT on LAN (set up via')} <b>{tr('accessPoint.extendWiFi', 'Extend Wi-Fi')}</b> {tr('accessPoint.repeaterIfItIsYour', '/ Repeater). If it is your primary router, keep it here — or click')} <b>{tr('common.gateway', 'Gateway')}</b> {tr('accessPoint.ifYouSwitchBackTo', 'if you switch back to a wired Ethernet WAN cable.')}
+    </Notice>
   {/if}
 
   <ApModeCards bind:card currentMode={st.currentMode} />

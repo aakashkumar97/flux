@@ -7,6 +7,7 @@
   import type { SegmentsSnapshot } from '../../lib/segments';
   import type { Segment } from '../../lib/segmentsModel';
   import { isIpv4, isIpv6 } from '../../lib/validate';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     form: Segment;
@@ -31,13 +32,11 @@
           <input type="number" min="2" max="4094" bind:value={form.vlanId} aria-label={tr('swNetworkSettings.vlanNumber', 'VLAN Number')} />
         </label>
       {:else}
-        <div class="top-banner banner-warn u-m-0">
-          <span>
-            {inventory.model === 'none'
-              ? tr('swNetworkSettings.noSwitchVlanHardwareDetected', 'No switch VLAN hardware detected — creates an isolated Wi-Fi segment.')
-              : tr('swNetworkSettings.vlanModeIsOffCreating', 'VLAN mode is off — creating a Wi-Fi-only segment.')}
-          </span>
-        </div>
+        <Notice class="u-m-0">
+          {inventory.model === 'none'
+            ? tr('swNetworkSettings.noSwitchVlanHardwareDetected', 'No switch VLAN hardware detected — creates an isolated Wi-Fi segment.')
+            : tr('swNetworkSettings.vlanModeIsOffCreating', 'VLAN mode is off — creating a Wi-Fi-only segment.')}
+        </Notice>
       {/if}
 
       <label class="sw-field">

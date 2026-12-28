@@ -6,7 +6,6 @@
   // router stays "Managed by Gateway" forever and never receives another sync (seen on hardware).
   import { TIMEOUT_MS } from '../lib/defaults';
   import { onMount } from 'svelte';
-  import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
   import EraseSecrets from './beacons/EraseSecrets.svelte';
   import { leaveFromHere, newPasswordProblem } from '../lib/beaconErase';
@@ -14,6 +13,7 @@
   import { meshMembership, noteMeshStatus } from '../lib/meshMembership';
   import { session } from '../lib/stores';
   import { toast } from '../lib/toast';
+  import Notice from './Notice.svelte';
 
   interface Props {
     onLeft?: () => void;
@@ -62,31 +62,27 @@
 </script>
 
 {#if restoreFailed}
-  <div class="caution u-mb-14" role="alert">
-    <Icon name="i-warn" size={18} />
-    <span>
-      <b>{tr('meshMembershipBanner.oldSettingsDidNotWork', 'Old settings did not work:')}</b>
-      {tr('meshMembershipBanner.wentBackToMeshSettings', 'this router lost its local network after going back to its settings from before the mesh, so it returned to its mesh settings by itself. To leave the mesh, leave without restoring the old settings.')}
-    </span>
-  </div>
+  <Notice role="alert">
+    <b>{tr('meshMembershipBanner.oldSettingsDidNotWork', 'Old settings did not work:')}</b>
+    {tr('meshMembershipBanner.wentBackToMeshSettings', 'this router lost its local network after going back to its settings from before the mesh, so it returned to its mesh settings by itself. To leave the mesh, leave without restoring the old settings.')}
+  </Notice>
 {/if}
 {#if notice}
-  <div class="caution u-mb-14 u-flex-wrap u-gap-10" role="alert">
-    <Icon name="i-warn" size={18} />
-    <span class="u-flex-1-1-260">
-      {#if notice === 'removed'}
-        <b>{tr('meshMembershipBanner.removedFromTheMesh', 'Removed from the mesh:')}</b> {tr('meshMembershipBanner.theGatewayNoLongerIncludes', 'the Gateway ({gatewayIp}) no longer includes this router, probably because it was removed while this router was offline. It keeps its Wi-Fi but will not receive any more updates.', { gatewayIp })}
-      {:else if notice === 'unproven'}
-        <b>{tr('meshMembershipBanner.gatewayNotRecognised', 'Gateway not recognised:')}</b> {tr('meshMembershipBanner.couldNotProve', 'the router at {gatewayIp} could not prove that it is the Gateway this access point joined. If you reset or replaced the Gateway, sign in to this access point there (Beacons) to pair them again.', { gatewayIp })}
-      {:else}
-        <b>{tr('meshMembershipBanner.gatewayLeftTheMesh', 'Gateway left the mesh:')}</b> {tr('meshMembershipBanner.isNoLongerAMesh', '{gatewayIp} is no longer a mesh Gateway, so this router will not receive any more Wi-Fi updates.', { gatewayIp })}
-      {/if}
-      {notice === 'unproven' ? tr('meshMembershipBanner.orLeave', 'Or leave the mesh to manage this router on its own.') : tr('meshMembershipBanner.leaveTheMeshToManage', 'Leave the mesh to manage this router on its own again.')}
-    </span>
-    {#if !$session.readOnly}
-      <button class="btn sm danger" type="button" onclick={() => (confirmOpen = true)}>{tr('meshMembershipBanner.leaveMesh', 'Leave mesh')}</button>
+  <Notice role="alert">
+    {#if notice === 'removed'}
+      <b>{tr('meshMembershipBanner.removedFromTheMesh', 'Removed from the mesh:')}</b> {tr('meshMembershipBanner.theGatewayNoLongerIncludes', 'the Gateway ({gatewayIp}) no longer includes this router, probably because it was removed while this router was offline. It keeps its Wi-Fi but will not receive any more updates.', { gatewayIp })}
+    {:else if notice === 'unproven'}
+      <b>{tr('meshMembershipBanner.gatewayNotRecognised', 'Gateway not recognised:')}</b> {tr('meshMembershipBanner.couldNotProve', 'the router at {gatewayIp} could not prove that it is the Gateway this access point joined. If you reset or replaced the Gateway, sign in to this access point there (Beacons) to pair them again.', { gatewayIp })}
+    {:else}
+      <b>{tr('meshMembershipBanner.gatewayLeftTheMesh', 'Gateway left the mesh:')}</b> {tr('meshMembershipBanner.isNoLongerAMesh', '{gatewayIp} is no longer a mesh Gateway, so this router will not receive any more Wi-Fi updates.', { gatewayIp })}
     {/if}
-  </div>
+    {notice === 'unproven' ? tr('meshMembershipBanner.orLeave', 'Or leave the mesh to manage this router on its own.') : tr('meshMembershipBanner.leaveTheMeshToManage', 'Leave the mesh to manage this router on its own again.')}
+    {#snippet action()}
+      {#if !$session.readOnly}
+        <button class="btn sm danger" type="button" onclick={() => (confirmOpen = true)}>{tr('meshMembershipBanner.leaveMesh', 'Leave mesh')}</button>
+      {/if}
+    {/snippet}
+  </Notice>
 {/if}
 
 <Modal

@@ -14,6 +14,7 @@
   import { apClockWarning, scheduleTargets, type MeshTarget } from '../lib/wifiScheduleMesh';
   import WifiSchedulePanel from '../components/wireless/WifiSchedulePanel.svelte';
   import LuciMap from '../components/LuciMap.svelte';
+  import Notice from '../components/Notice.svelte';
 
   let networks = $state<{ ssid: string; network: string }[]>([]);
   let loading = $state(true);
@@ -98,9 +99,7 @@
 {/if}
 
 {#if clockWarn && !loading}
-  <div class="panel wsp-col wsp-gap">
-    <div class="panel-b"><p class="wsp-warn" role="status">{clockWarn}</p></div>
-  </div>
+  <div class="wsp-col wsp-gap"><Notice>{clockWarn}</Notice></div>
 {/if}
 
 {#if loading}
@@ -159,20 +158,18 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 8px 14px;
   }
   .wsp-target .lbl {
     font-weight: 600;
   }
   .wsp-target select {
-    flex: 1 1 240px;
-    max-width: 420px;
+    flex: 0 1 420px;
+    min-width: 0;
   }
   .wsp-target .hint {
     flex-basis: 100%;
-  }
-  .wsp-warn {
-    margin: 0;
-    color: var(--warn-text);
+    text-align: center;
   }
 </style>

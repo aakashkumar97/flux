@@ -41,7 +41,7 @@ test('@mutate @s3 S3 Remove from the Gateway (pre-Adopt reset), not signed in to
 
   // 1. Not signed in to R2 in this tab: the dialog says so, and Remove changes nothing (HW-6).
   await page.locator('.main tr').filter({ hasText: AP }).getByRole('button', { name: 'Remove' }).click();
-  await expect(page.getByRole('dialog', { name: /Remove/ })).toContainText('You are not signed in to this router');
+  await expect(page.getByRole('dialog', { name: /Remove/ })).toContainText('Not signed in to');
   await removeWithReset();
   await expect(page.locator('.toast').filter({ hasText: 'Nothing was changed' })).toBeVisible({ timeout: 30_000 });
   expect(diffFlat(ap0, uciFlat(AP)), 'R2 untouched').toEqual({ added: [], removed: [], changed: [] });
@@ -52,7 +52,7 @@ test('@mutate @s3 S3 Remove from the Gateway (pre-Adopt reset), not signed in to
   // 2. The sign-in window opens on the page; after it the Remove dialog is back.
   expect(await useGatewayPassword(page), 'sign-in window shown').toBe(true);
   await expect(page.getByRole('dialog', { name: /Remove/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('dialog', { name: /Remove/ })).not.toContainText('You are not signed in');
+  await expect(page.getByRole('dialog', { name: /Remove/ })).not.toContainText('Not signed in to');
   await removeWithReset();
   await expect(page.locator('.toast').filter({ hasText: /Removed .* restored pre-Adopt/ })).toBeVisible({ timeout: 180_000 });
   await expectLeftAndRestored(want);

@@ -109,11 +109,10 @@ test('LAN and WAN pick upstream DNS with the same preset picker', () => {
   assert.match(read('src/lib/wan.ts'), /Add at least one DNS server, or use your ISP's DNS/);
 });
 
-test('Devices: one 10 s auto-refresh (no 5 s poll option); the sign-in banner is vertically centred', () => {
+test('Devices: one 10 s auto-refresh (no 5 s poll option)', () => {
   const dev = read('src/screens/Devices.svelte');
   assert.doesNotMatch(dev, /5s poll|fastPoll|FLEET_FAST_POLL_MS/);
   assert.match(dev, /intervalMs=\{FLEET_DEFAULT_POLL_MS\}/);
-  assert.match(dev, /class="caution [^"]*u-items-center[^"]*"\s*>\s*<span\s*>\s*<b>\{data\.unauthenticatedIps\.length\} beacon/);
 });
 
 test('ask(): plugins confirm in the shared popup; cancel, replacement and the checkbox resolve correctly', async () => {
