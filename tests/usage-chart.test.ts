@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { weeklyUsage, yearlyUsage } from '../src/lib/history';
-import { tipAlign } from '../src/lib/chartTip';
+import { showBarLabel, tipAlign } from '../src/lib/chartTip';
 
 const day = (y: number, m: number, d: number, rx: number, tx: number) => ({ date: { year: y, month: m, day: d }, rx, tx });
 
@@ -22,4 +23,20 @@ test('bar tooltips anchor inward at the chart edges', () => {
   assert.equal(tipAlign(15, 30), 'center');
   assert.equal(tipAlign(29, 30), 'end');
   assert.equal(tipAlign(1, 2), 'end');
+});
+
+test('bar labels: all of a short chart; every fifth of a long one, always the newest', () => {
+  const shown = (n: number) => Array.from({ length: n }, (_, i) => i).filter((i) => showBarLabel(i, n));
+  assert.equal(shown(14).length, 14);
+  assert.deepEqual(shown(30), [4, 9, 14, 19, 24, 29]);
+  assert.deepEqual(shown(28), [2, 7, 12, 17, 22, 27]);
+  assert.deepEqual(shown(0), []);
+});
+
+test('Usage History and Speed & Uptime draw their bars with the same component', () => {
+  for (const f of ['src/screens/UsageHistory.svelte', 'src/components/speed/SpeedChart.svelte']) {
+    const src = readFileSync(f, 'utf8');
+    assert.match(src, /<RateBars \{bars\}/, f);
+    assert.doesNotMatch(src, /BarTip/, f);
+  }
 });

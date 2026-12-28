@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync('src/screens/UsageHistory.svelte', 'utf8');
 
 test('usage history: period tabs and legend are in the Internet usage card header', () => {
-  const start = src.indexOf('class:uh-head={hasChart}');
+  const start = src.indexOf('class:head-mid={hasChart}');
   const head = src.slice(start, src.indexOf('<div class="panel-b">', start));
   assert.ok(start > 0);
   assert.match(head, /\{#if hasChart\}/);

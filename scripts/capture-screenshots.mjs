@@ -94,6 +94,7 @@ const SHOTS = [
   },
   { name: 'segments', hash: 'segments' },
   { name: 'qos', hash: 'qos' },
+  { name: 'live-monitor', hash: 'traffic', prep: (page) => page.waitForTimeout(62_000) }, // the chart shows 60 s
   { name: 'speed-uptime', hash: 'speedlog' },
   { name: 'vpn', hash: 'vpn' },
   { name: 'access-map', hash: 'accessmap' },

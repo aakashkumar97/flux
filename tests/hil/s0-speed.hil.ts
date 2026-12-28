@@ -61,7 +61,7 @@ test(`@mutate @su1 ${rowId('SU1')} Speed & Uptime: connectivity check, speed tes
   expect(shown, 'UI shows the router\'s number').toBeCloseTo(recDown, 1);
   expect(recDown, 'a real download happened').toBeGreaterThan(0.5);
   // The history lists the new run as an entry whose name carries the router's number.
-  const entry = main(page).getByRole('button', { name: new RegExp(`: download ${recDown.toFixed(1).replace('.', '\\.')} Mbps`) }).first();
+  const entry = main(page).getByRole('button', { name: new RegExp(`: download ${recDown.toFixed(1).replace('.', '\\.')} Mbps`, 'i') }).first();
   await expect(entry, 'speed history entry for this run').toBeVisible({ timeout: 30_000 });
   await entry.click();
   console.log(`SU1 history entry: ${await entry.getAttribute('aria-label') ?? await entry.innerText()}`);

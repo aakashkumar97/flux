@@ -8,10 +8,11 @@
   import Icon from '../components/Icon.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import UsageSave from '../components/UsageSave.svelte';
-  import BarTip from '../components/BarTip.svelte';
-  import { tipAlign } from '../lib/chartTip';
+  import RateBars from '../components/RateBars.svelte';
+  import type { RateBar } from '../lib/chartTip';
   import { configureVnstatInterfaces, EMPTY_VNSTAT, loadVnstat, loadPerDevice, type VnstatData, type PerDeviceData, type UsagePoint } from '../lib/history';
   import { formatBytes } from '../lib/net';
+  import { barPct } from '../lib/speedUptimeView';
   import { go, session } from '../lib/stores';
   import { toast } from '../lib/toast';
   import Notice from '../components/Notice.svelte';
@@ -86,8 +87,13 @@
         card('This year', latest(vnstat.years))
       ]
     : []);
-  let peak = $derived(series.reduce((m: number, p: UsagePoint) => Math.max(m, p.rx + p.tx), 0) || 1);
-  const pct = (v: number) => Math.max(0, Math.round((v / peak) * 100));
+  let peak = $derived(Math.max(1, ...series.map((p) => Math.max(p.rx, p.tx))));
+  /** Nothing used shows no bar; any use shows at least the smallest one, as on Speed & Uptime. */
+  const pct = (v: number) => (v > 0 ? barPct(v, peak) : 0);
+  let bars = $derived(series.map((p): RateBar => {
+    const total = formatBytes(p.rx + p.tx);
+    return { label: p.label, tip: `${p.label} · ${total}`, down: formatBytes(p.rx), up: formatBytes(p.tx), value: total, downPct: pct(p.rx), upPct: pct(p.tx) };
+  }));
 
   function exportCsv() {
     const lines = ['period,download_bytes,upload_bytes,total_bytes'];
@@ -115,10 +121,10 @@
   <div class="panel"><div class="panel-b u-text-center u-p-40"><p class="u-c-crit-text u-m-0-0-14">{error}</p><button class="btn primary" onclick={load}>{tr('common.retry', 'Retry')}</button></div></div>
 {:else}
   <div class="panel u-mb-16">
-    <div class="panel-h" class:uh-head={hasChart}>
+    <div class="panel-h" class:head-mid={hasChart}>
       <h2>{tr('usageHistory.internetUsage', 'Internet usage')}</h2>
       {#if hasChart}
-        <div class="uh-period">
+        <div class="mid">
           <div class="seg u-m-0" role="tablist" aria-label={tr('usageHistory.dataUsedPerPeriod', 'Data used per period')}>
             {#each SPANS as sp, ki (ki)}
               <button role="tab" aria-selected={span === sp.id} class:active={span === sp.id} onclick={() => (span = sp.id)}>{sp.label}</button>
@@ -130,7 +136,7 @@
           </div>
         </div>
       {/if}
-      <div class="uh-iface u-flex u-items-center u-gap-8 u-ml-auto u-flex-wrap">
+      <div class="u-flex u-items-center u-gap-8 u-ml-auto u-flex-wrap">
         <span class="sub u-m-0">{vnstat?.installed ? (vnstat.iface || vnstat.trackedInterfaces[0] || tr('usageHistory.vnstat2Ready', 'vnstat2 ready')) : tr('usageHistory.vnstat', 'vnstat')}</span>
         {#if vnstat?.installed && !$session.readOnly && vnstat.availableInterfaces.length}
           <button class="btn sm ghost" type="button" onclick={() => (editingIfaces = !editingIfaces)}>
@@ -196,18 +202,7 @@
             {/each}
           </div>
 
-          <div class="chart" role="group" aria-label={tr('usageHistory.dataUsedPerPeriod', 'Data used per period')}>
-            {#each series as p, idx (idx)}
-              <button type="button" class="bar-wrap has-tip" aria-label={`${p.label}: download ${formatBytes(p.rx)}, upload ${formatBytes(p.tx)}`}>
-                <BarTip label={`${p.label} · ${formatBytes(p.rx + p.tx)}`} down={formatBytes(p.rx)} up={formatBytes(p.tx)} align={tipAlign(idx, series.length)} />
-                <div class="bar">
-                  <i class="tx" style="height:{pct(p.tx)}%"></i>
-                  <i class="rx" style="height:{Math.max(1, pct(p.rx))}%"></i>
-                </div>
-                <span class="bl">{series.length > 14 && idx % 2 === 1 ? '' : p.label}</span>
-              </button>
-            {/each}
-          </div>
+          <RateBars {bars} wide label={tr('usageHistory.dataUsedPerPeriod', 'Data used per period')} />
         {/if}
       {/if}
     </div>
@@ -258,23 +253,8 @@
 {/if}
 
 <style>
-  /* Title | period tabs + legend | interface: equal outer columns keep the tabs centred on the card. */
-  .uh-head { display: grid; grid-template-columns: 1fr auto 1fr; }
-  .uh-period { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
   .uh-legend { display: flex; gap: 14px; margin: 0; white-space: nowrap; }
-  .uh-head .uh-iface { justify-content: flex-end; }
-  @media (max-width: 1200px) {
-    .uh-head { grid-template-columns: 1fr auto; }
-    .uh-period { grid-row: 2; grid-column: 1 / -1; }
-  }
-  .chart { display: flex; align-items: flex-end; gap: 5px; height: 170px; padding: 8px 2px 0; overflow-x: auto; }
-  .bar-wrap { all: unset; position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 24px; flex: 1; }
-  .bar { width: 100%; max-width: 28px; height: 135px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .bar i { width: 100%; display: block; transition: height .3s; }
-  .bar i.tx { background: var(--rate-up); border-radius: 4px 4px 0 0; }
-  .bar i.rx { background: var(--rate-down); border-radius: 2px 2px 0 0; }
   .uh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .uh-dn { color: var(--rate-down-text); }
   .uh-up { color: var(--rate-up); }
-  .bl { font-size: 11px; color: var(--muted); white-space: nowrap; height: 15px; }
 </style>

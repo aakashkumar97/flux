@@ -295,9 +295,9 @@
   <TrafficStats {curDown} {curUp} {peak} {selected} {isWan} />
 
   <div class="panel">
-    <div class="panel-h">
+    <div class="panel-h head-mid">
       <h2>{tr('trafficMonitor.throughput', 'Throughput')}</h2>
-      <div class="u-flex u-items-center u-gap-8 u-flex-wrap">
+      <div class="mid">
         {#if rows.length}
           <div class="seg u-m-0" use:tabStrip role="tablist" aria-label={tr('trafficMonitor.selectInterface', 'Select interface')}>
             {#each rows.slice(0, 6) as r (r.name)}
@@ -305,6 +305,8 @@
             {/each}
           </div>
         {/if}
+      </div>
+      <div class="u-flex u-items-center u-gap-8 u-ml-auto">
         <span class="sub">{tr('trafficMonitor.last60SMbps', 'last 60 s · Mbps')}</span>
         <AutoRefreshBadge intervalMs={SAMPLE_MS} active={true} updatedAt={lastSampleAt} />
       </div>
