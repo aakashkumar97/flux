@@ -11,14 +11,14 @@ const node = (ip: string, o: Partial<FleetRouterUpdateStatus> = {}) =>
 
 // Regression (HW-31, HIL 2026-12-23): the fleet table's "Sign in" on an up-to-date Adopted AP passed
 // an empty list (`r.hasUpdate ? [r] : []`), so the dialog closed without ever contacting the router.
-test('HW-31: every row that needs it has its own Sign in, even with nothing to update', () => {
+test('HW-31: every router that needs it can be signed in to, even with nothing to update', () => {
   const ap = node('192.168.1.2');
   assert.deepEqual(signInIpsFor([ap, ap]), ['192.168.1.2'], 'each router once');
   assert.deepEqual(signInIpsFor([node('192.168.1.1', { role: 'gateway' })]), [], 'never the Gateway');
   assert.deepEqual(signInIpsFor([node('192.168.1.3', { authenticated: true })]), [], 'already signed in');
   const src = readFileSync('src/components/software/FleetUpdateTable.svelte', 'utf8');
-  assert.equal(src.match(/\{#if canSignIn\(r\)\}\s*<ApSignInButton ips=\{\[r\.ip\]\}/g)?.length, 2, 'table and cards');
-  assert.match(src, /canSignIn = \(r: FleetRouterUpdateStatus\) => needsSignIn\(r\) && !r\.feedMissing/, 'not tied to an update');
+  assert.match(src, /<ApSignInNote nodes=\{routers\.filter\(locked\)\}/, 'one notice for all of them');
+  assert.match(src, /locked = \(r: FleetRouterUpdateStatus\) => needsSignIn\(r\) && !r\.feedMissing/, 'not tied to an update');
 });
 
 const LOCKED = { code: 99, stdout: '', stderr: 'ERROR: Unable to lock database: Resource temporarily unavailable\nERROR: Failed to open apk database: Resource temporarily unavailable' };

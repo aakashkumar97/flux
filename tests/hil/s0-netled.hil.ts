@@ -158,7 +158,7 @@ test('@mutate @nl @nl3 NL3 Gateway off / on / blinking: the Adopted AP follows, 
 
   // Signed in: at once.
   await openRoute(page, 'devices');
-  await main(page).getByRole('button', { name: 'Sign in', exact: true }).first().click();
+  await main(page).getByRole('button', { name: /^Sign in to / }).first().click();
   expect(await useGatewayPassword(page)).toBe(true);
   await openRoute(page, 'leds');
   await toggle(page).setChecked(false, { force: true });

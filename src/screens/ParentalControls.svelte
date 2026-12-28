@@ -10,7 +10,7 @@
   import ParentalBandwidth from '../components/parental/ParentalBandwidth.svelte';
   import ParentalPeople from '../components/parental/ParentalPeople.svelte';
   import ParentalOnGateway from '../components/ParentalOnGateway.svelte';
-  import ParentalLocked from '../components/parental/ParentalLocked.svelte';
+  import ApSignInNote from '../components/ApSignInNote.svelte';
   import ParentalPlace from '../components/parental/ParentalPlace.svelte';
   import { monitoredDhcpOff } from '../lib/meshMembership';
   import type { Client } from '../lib/net';
@@ -55,7 +55,6 @@
   } from '../lib/parentalView';
   import { beaconAuthStates } from '../lib/beaconSession';
   import { nodeNameOf } from '../lib/nodeNames';
-  import { signInToAp } from '../lib/apSignIn';
   import { toast } from '../lib/toast';
   import { session, parentalTarget, deviceConfigTick, bumpDeviceConfig, type ParentalTarget } from '../lib/stores';
   import { registerUnsavedGuard, guardNavigation, type UnsavedGuard } from '../lib/unsaved';
@@ -234,10 +233,6 @@
       busy = false;
     }
   }
-
-  async function signIn(ip: string) {
-    if (await signInToAp(ip)) await refresh();
-  }
 </script>
 
 <div class="page-head">
@@ -291,7 +286,12 @@
     </div>
   </div>
 {:else}
-  <ParentalLocked nodes={lockedNodes} {busy} onSignedIn={refresh} />
+  <ApSignInNote nodes={lockedNodes} disabled={busy} onSignedIn={refresh}>
+    {tr(
+      'parentalControls.signInWhy',
+      'Devices on a network of their own there, and limits kept there, are not shown until you sign in.'
+    )}
+  </ApSignInNote>
   <div class="pc-grid">
     <ParentalDeviceList
       {clients}
@@ -332,7 +332,7 @@
             ownerName={selOwnerName}
             strays={strayOwners.map((ip) => ({ ip, name: nameOf(ip) }))}
             {busy}
-            onSignIn={signIn}
+            onSignedIn={refresh}
             onRemoveStray={removeStray}
           />
 

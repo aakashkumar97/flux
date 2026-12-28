@@ -3,8 +3,8 @@
   import { tr } from '../lib/i18n';
   import ApDetailHeader from './apDetail/ApDetailHeader.svelte';
   import ApOverviewTab from './apDetail/ApOverviewTab.svelte';
-  import ApSignInForm from './ApSignInForm.svelte';
-  import { describeTargets } from '../lib/apSignIn';
+  import ApSignInNote from './ApSignInNote.svelte';
+  import { signInToAp } from '../lib/apSignIn';
   import ApWifiTab from './apDetail/ApWifiTab.svelte';
   import ApModeSwitch from './apDetail/ApModeSwitch.svelte';
   import ApSoftwareTab from './apDetail/ApSoftwareTab.svelte';
@@ -16,7 +16,7 @@
   import ApClientsTab from './apDetail/ApClientsTab.svelte';
   import { nodeNameOf } from '../lib/nodeNames';
   import { AP_TAB_LUCI, tabForMode, type DetailTab } from '../lib/apDetailTabs';
-  import { onMount, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import LuciMap from './LuciMap.svelte';
   import { getBoard, getHardwareTelemetry, type BoardInfo, type HardwareTelemetry } from '../lib/net';
   import { syncSingleAdoptedBeacon, type ManagedBeacon } from '../lib/meshSync';
@@ -65,13 +65,11 @@
 
   let lastLoadedIp = $state('');
 
-  /** After a successful sign-in on the login form. */
+  /** After a successful sign-in. */
   async function onSignedIn() {
     await loadTabData(tab);
   }
 
-  // Own derived: the list poll replaces `beacon`, which must not restart the form while someone types.
-  const signInIp = $derived(beacon.ip);
   let syncingWifi = $state(false);
 
   function client() {
@@ -126,6 +124,8 @@
     if (!auth.authenticated && beacon.ip) {
       await autoAuthenticateBeacons([beacon.ip]).catch(() => {});
     }
+    // Manage was pressed, so the sign-in window opens at once; when it is closed, the notice stays.
+    if (!$session.readOnly && beacon.ip && !getBeaconAuthState(beacon.ip).authenticated) await signInToAp(beacon.ip);
     if (getBeaconAuthState(beacon.ip).authenticated) {
       await loadTabData(tab);
     }
@@ -136,10 +136,6 @@
     tab = next;
     if (auth.authenticated) void loadTabData(next);
   }
-
-  onMount(() => {
-    void ensureAutoAuthAndLoad();
-  });
 
   async function doSyncWifi() {
     if ($session.readOnly || isMonitored || syncingWifi) return;
@@ -189,14 +185,11 @@
   <ApDetailHeader {client} {beacon} {beaconLabel} {isMonitored} {isOutOfSync} {auth} {syncingWifi} luciHref={luciUrl()} {onClose} {doSyncWifi} {onRemoveBeacon} />
 
   {#if !auth.authenticated}
-    {#key beacon.ip}
-      <div class="panel-b ap-signin">
-        <h3>{tr('apSignIn.label', 'Sign in to {name}', { name: beaconLabel })}</h3>
-        {#await describeTargets([signInIp]) then targets}
-          <ApSignInForm {targets} onDone={onSignedIn} onCancel={onClose} />
-        {/await}
-      </div>
-    {/key}
+    <div class="panel-b">
+      <ApSignInNote nodes={[{ ip: beacon.ip, name: beaconLabel }]} {onSignedIn}>
+        {tr('apDetailPage.signInWhy', 'Its status and settings are not shown until you sign in.')}
+      </ApSignInNote>
+    </div>
   {:else}
     <div class="panel-b ap-body u-pt-12">
       <div class="seg ap-tabs u-mb-16" use:tabStrip role="tablist" aria-label={tr('apDetailPage.beaconManagementTabs', 'Beacon management tabs')}>
@@ -261,15 +254,6 @@
 <ApModeSwitch bind:this={modeSwitch} {client} bind:beacon {beaconLabel} {isMonitored} {gatewayIp} {syncBackAfterMutation} {onAdopted} />
 
 <style>
-  .ap-signin {
-    max-width: 460px;
-    margin: 8px auto;
-  }
-  .ap-signin h3 {
-    margin: 0 0 16px;
-    font-size: 17.5px;
-    text-align: center;
-  }
   /* This column is narrow beside the beacon list (tablets, small laptops), so rows follow its own
      width, not the screen's: label over control, as .form-row does on phones. */
   .ap-body {

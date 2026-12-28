@@ -3,7 +3,6 @@
   import { tr } from '../lib/i18n';
   import { pageMeta } from '../lib/stores';
   import { onMount, onDestroy, untrack } from 'svelte';
-  import Icon from '../components/Icon.svelte';
   import MeshMembershipBanner from '../components/MeshMembershipBanner.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import WifiAllBands from '../components/wireless/WifiAllBands.svelte';
@@ -27,6 +26,7 @@
     uplinkWarning as uplinkWarningText
   } from '../lib/wirelessView';
   import { autoSyncGatewayMesh, verifyBroadcast, wirelessPreflight } from '../lib/wirelessRun';
+  import Notice from '../components/Notice.svelte';
 
   let radios = $state<WifiRadio[]>([]);
   let originals = $state<string[]>([]);
@@ -243,14 +243,9 @@
 
 {#if managedByGateway}
   <MeshMembershipBanner onLeft={() => void load()} />
-  <div
-    class="caution u-mb-14 u-bg-accent-soft u-border-color-color-mix-in-srgb-accent-30p-transparent u-c-ink"
-  >
-    <Icon name="i-wifi" size={18} />
-    <span>
-      <b>{tr('wireless.managedByGateway', 'Managed by Gateway:')}</b> {tr('wireless.thisAdoptedApSyncsWi', 'This Adopted AP syncs Wi-Fi names, passwords, security, and Country / region from the Gateway. Only')} <b>{tr('wireless.radioOnOff', 'Radio On/Off')}</b>, <b>{tr('common.mode', 'Mode')}</b>, <b>{tr('common.channel', 'Channel')}</b>, <b>{tr('common.width', 'Width')}</b>{tr('wireless.and', ', and')} <b>{tr('wireless.transmitPower', 'Transmit power')}</b> {tr('wireless.areEditableHere', 'are editable here.')}
-    </span>
-  </div>
+  <Notice>
+    <b>{tr('wireless.managedByGateway', 'Managed by Gateway:')}</b> {tr('wireless.thisAdoptedApSyncsWi', 'This Adopted AP syncs Wi-Fi names, passwords, security, and Country / region from the Gateway. Only')} <b>{tr('wireless.radioOnOff', 'Radio On/Off')}</b>, <b>{tr('common.mode', 'Mode')}</b>, <b>{tr('common.channel', 'Channel')}</b>, <b>{tr('common.width', 'Width')}</b>{tr('wireless.and', ', and')} <b>{tr('wireless.transmitPower', 'Transmit power')}</b> {tr('wireless.areEditableHere', 'are editable here.')}
+  </Notice>
 {/if}
 
 {#if loading}
@@ -279,9 +274,7 @@
   </div>
 
   {#if uplinkWarning}
-    <div class="top-banner banner-warn u-m-0-0-14" role="status">
-      <span>{uplinkWarning}</span>
-    </div>
+    <Notice role="status">{uplinkWarning}</Notice>
   {/if}
 
   {#key tab}

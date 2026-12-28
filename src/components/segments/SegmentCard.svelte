@@ -7,6 +7,7 @@
   import { assignedPortTags, dhcpText, policySummary } from '../../lib/segmentsView';
   import { session } from '../../lib/stores';
   import { maskToPrefix } from '../../lib/validate';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     seg: Segment;
@@ -47,14 +48,16 @@
   </div>
 
   {#if seg.needsRepair}
-    <div class="top-banner banner-crit seg-repair" role="alert">
-      <span><b>{tr('segmentCard.notWorking', 'Not working:')}</b> {seg.needsRepair}</span>
-      {#if !$session.readOnly}
-        <button type="button" class="btn sm" disabled={repairingSlug !== ''} onclick={onRepair}>
-          {repairingSlug === seg.slug ? tr('segmentCard.repairing', 'Repairing…') : tr('segmentCard.repair', 'Repair')}
-        </button>
-      {/if}
-    </div>
+    <div class="seg-repair"><Notice tone="crit" role="alert">
+      <b>{tr('segmentCard.notWorking', 'Not working:')}</b> {seg.needsRepair}
+      {#snippet action()}
+        {#if !$session.readOnly}
+          <button type="button" class="btn sm" disabled={repairingSlug !== ''} onclick={onRepair}>
+            {repairingSlug === seg.slug ? tr('segmentCard.repairing', 'Repairing…') : tr('segmentCard.repair', 'Repair')}
+          </button>
+        {/if}
+      {/snippet}
+    </Notice></div>
   {/if}
 
   <div class="panel-b seg-card-b">
@@ -119,9 +122,6 @@
 <style>
   .seg-repair {
     margin: 0 16px 12px;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
   }
   .seg-card-h {
     flex-wrap: wrap;

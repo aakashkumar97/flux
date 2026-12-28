@@ -5,6 +5,7 @@
   import { PURPOSES, type Mismatch, type Purpose, type ZoneInfo } from '../../lib/accessMap';
   import { mismatchText, purposeLabel } from '../../lib/accessMapView';
   import { planMismatchFix, type FixPlan } from '../../lib/accessMapFix';
+  import Notice from '../Notice.svelte';
 
   let {
     zone,
@@ -65,29 +66,25 @@
       <ul class="zp-mm" aria-label={tr('accessmap.mismatches', 'Does not match its purpose')}>
         {#each mismatches as m, i (i)}
           {@const plan = planMismatchFix(m)}
-          <li class="caution zp-call" class:zp-crit={m.severity === 'crit'}>
-            <Icon name={m.severity === 'crit' ? 'i-err' : 'i-warn'} size={16} />
-            <span class="zp-mm-txt">
-              <b>{m.severity === 'crit' ? tr('accessmap.sevCrit', 'Risk') : tr('accessmap.sevWarn', 'Check')}:</b>
-              {mismatchText(m)}
-            </span>
-            {#if plan && !readOnly && onfix}
-              <button class="btn sm warn zp-fix" type="button" disabled={busy} onclick={() => onfix(m, plan)}>
-                {plan.label}
-              </button>
-            {/if}
-          </li>
+          <li><Notice tone={m.severity === 'crit' ? 'crit' : 'warn'} class="u-m-0">
+            <b>{m.severity === 'crit' ? tr('accessmap.sevCrit', 'Risk') : tr('accessmap.sevWarn', 'Check')}:</b>
+            {mismatchText(m)}
+            {#snippet action()}
+              {#if plan && !readOnly && onfix}
+                <button class="btn sm" type="button" disabled={busy} onclick={() => onfix(m, plan)}>
+                  {plan.label}
+                </button>
+              {/if}
+            {/snippet}
+          </Notice></li>
         {/each}
       </ul>
     {:else}
-      <div class="caution zp-call zp-good" role="status">
-        <Icon name="i-check" size={16} />
-        <span>
-          {tr('accessmap.matchesPurpose', 'The firewall matches what this network is for ({purpose}).', {
-            purpose: purposeLabel(purpose)
-          })}
-        </span>
-      </div>
+      <Notice tone="good" role="status">
+        {tr('accessmap.matchesPurpose', 'The firewall matches what this network is for ({purpose}).', {
+          purpose: purposeLabel(purpose)
+        })}
+      </Notice>
     {/if}
   </div>
 </div>
@@ -137,34 +134,5 @@
     padding: 0;
     display: grid;
     gap: 8px;
-  }
-  .zp-call {
-    margin: 0;
-    padding: 10px 12px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .zp-mm-txt {
-    flex: 1 1 200px;
-    min-width: 0;
-  }
-  .zp-fix {
-    flex: 0 0 auto;
-  }
-  .zp-crit {
-    background: var(--crit-soft);
-    border-color: color-mix(in srgb, var(--crit) 35%, transparent);
-  }
-  .zp-crit :global(svg) {
-    color: var(--crit-text);
-  }
-  .zp-good {
-    background: var(--good-soft);
-    border-color: color-mix(in srgb, var(--good) 35%, transparent);
-  }
-  .zp-good :global(svg) {
-    color: var(--good-text);
   }
 </style>

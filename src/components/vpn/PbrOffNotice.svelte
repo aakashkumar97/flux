@@ -3,8 +3,8 @@
   // HW-47: pbr is installed but its own switch is off (stock config.enabled=0), so no rule takes effect.
   import { session } from '../../lib/stores';
   import { pbrTurnOnMessage } from '../../lib/vpnView';
-  import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     pbrUplink: string;
@@ -21,18 +21,17 @@
   }
 </script>
 
-<div class="caution u-max-w-780 u-flex-wrap u-gap-10" role="status">
-  <Icon name="i-warn" size={18} />
-  <span class="u-flex-1-1-260">
-    <b>{tr('pbrOff.title', 'Policy routing is off, so these rules have no effect.')}</b>
-    {tr('pbrOff.body', 'pbr is installed but turned off. You can still add and remove rules; they apply once it is on.')}
-  </span>
-  {#if !$session.readOnly}
-    <button class="btn sm primary" type="button" disabled={busy} onclick={() => (asking = true)}>
-      {busy ? tr('pbrOff.turningOn', 'Turning on…') : tr('pbrOff.turnOn', 'Turn on policy routing')}
-    </button>
-  {/if}
-</div>
+<Notice class="u-max-w-780" role="status">
+  <b>{tr('pbrOff.title', 'Policy routing is off, so these rules have no effect.')}</b>
+  {tr('pbrOff.body', 'pbr is installed but turned off. You can still add and remove rules; they apply once it is on.')}
+  {#snippet action()}
+    {#if !$session.readOnly}
+      <button class="btn sm" type="button" disabled={busy} onclick={() => (asking = true)}>
+        {busy ? tr('pbrOff.turningOn', 'Turning on…') : tr('pbrOff.turnOn', 'Turn on policy routing')}
+      </button>
+    {/if}
+  {/snippet}
+</Notice>
 
 <Modal
   open={asking}

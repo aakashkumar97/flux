@@ -7,6 +7,7 @@
   import { bandActivitySummary } from '../../lib/wireless';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     guests: GuestNet[];
@@ -26,17 +27,17 @@
 </script>
 
 {#if subnetClash}
-  <div class="caution u-max-w-720 u-mb-16 u-justify-space-between u-flex-wrap u-gap-12">
-    <span>
-      <b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {tr('guestMasterCard.guestWiFi', 'Guest Wi-Fi (')}<span class="mono">{subnetIp}/24</span>{tr('guestMasterCard.overlaps', ') overlaps')}
-      <span class="mono">{subnetClash}</span>.
-    </span>
-    {#if !$session.readOnly && suggestedFreeIp}
-      <button class="btn sm primary" type="button" disabled={busy} onclick={onMoveSubnet}>
-        {tr('guestMasterCard.moveTo24', 'Move to {suggestedFreeIp}/24', { suggestedFreeIp })}
-      </button>
-    {/if}
-  </div>
+  <Notice class="u-max-w-720">
+    <b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {tr('guestMasterCard.guestWiFi', 'Guest Wi-Fi (')}<span class="mono">{subnetIp}/24</span>{tr('guestMasterCard.overlaps', ') overlaps')}
+    <span class="mono">{subnetClash}</span>.
+    {#snippet action()}
+      {#if !$session.readOnly && suggestedFreeIp}
+        <button class="btn sm" type="button" disabled={busy} onclick={onMoveSubnet}>
+          {tr('guestMasterCard.moveTo24', 'Move to {suggestedFreeIp}/24', { suggestedFreeIp })}
+        </button>
+      {/if}
+    {/snippet}
+  </Notice>
 {/if}
 <div class="panel u-mb-18 u-max-w-720">
   <div class="panel-b master-toggle-card">

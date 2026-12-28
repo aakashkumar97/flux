@@ -5,6 +5,7 @@
   import type { WBand, WifiRadio } from '../../lib/wireless';
   import { go } from '../../lib/stores';
   import PasswordInput from '../PasswordInput.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     radios: WifiRadio[];
@@ -101,15 +102,13 @@
     </div>
   {/if}
   {#if unify && allBandsSelected}
-    <div class="caution" role="status">
-      <span>
-        {#if unify.namesDiffer}
-          {tr('wizStepWifi.unifyNames', 'Your bands now use different names ({names}). Continuing gives every band the one name below; devices on the other names will need to reconnect.', { names: unify.names.join(', ') })}
-        {:else}
-          {tr('wizStepWifi.unifySecurity', 'Your bands now use different passwords or security. Continuing gives every band the settings below; some devices will need to reconnect.')}
-        {/if}
-      </span>
-    </div>
+    <Notice role="status">
+      {#if unify.namesDiffer}
+        {tr('wizStepWifi.unifyNames', 'Your bands now use different names ({names}). Continuing gives every band the one name below; devices on the other names will need to reconnect.', { names: unify.names.join(', ') })}
+      {:else}
+        {tr('wizStepWifi.unifySecurity', 'Your bands now use different passwords or security. Continuing gives every band the settings below; some devices will need to reconnect.')}
+      {/if}
+    </Notice>
   {/if}
   <div class="form-row">
     <div class="lbl">{tr('wizStepWifi.wiFiNameSsid', 'Wi-Fi name (SSID)')}<small>{ssidHint(selectedRadios, radios)}</small></div>

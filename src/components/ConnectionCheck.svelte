@@ -12,6 +12,7 @@
     type StepState
   } from '../lib/connectionCheck';
   import { DIAG_TARGETS } from '../lib/defaults';
+  import Notice from './Notice.svelte';
 
   type Shown = StepState | 'idle' | 'running';
 
@@ -103,7 +104,7 @@
             <div class="cc-text">{step.title}</div>
             {#if step.detail}<div class="hint mono cc-detail">{step.detail}</div>{/if}
             {#if step.advice && (s === 'fail' || s === 'unknown')}
-              <div class="caution cc-advice"><Icon name="i-warn" size={16} /><span>{step.advice}</span></div>
+              <Notice class="u-mt-12">{step.advice}</Notice>
             {/if}
           {/if}
         </div>
@@ -112,17 +113,14 @@
   </ol>
 
   {#if report?.nat && !busy}
-    <div class="caution cc-nat" role="note">
-      <Icon name="i-warn" size={18} />
-      <div>
-        <b>
-          {report.nat.kind === 'cgnat'
-            ? tr('conncheck.natCgnatTitle', 'Shared provider address (carrier-grade NAT)')
-            : tr('conncheck.natDoubleTitle', 'Another router in front of this one')}
-        </b>
-        <div>{report.nat.text}</div>
-      </div>
-    </div>
+    <Notice role="note" class="u-mt-18">
+      <b>
+        {report.nat.kind === 'cgnat'
+          ? tr('conncheck.natCgnatTitle', 'Shared provider address (carrier-grade NAT)')
+          : tr('conncheck.natDoubleTitle', 'Another router in front of this one')}
+      </b>
+      <div>{report.nat.text}</div>
+    </Notice>
   {/if}
 </div>
 
@@ -154,15 +152,21 @@
     background: var(--warn-soft);
     color: var(--warn-text);
   }
+  /* The longest name sets its column, so every state starts at the same place. */
   .cc-steps {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    grid-template-columns: auto fit-content(60%) minmax(0, 1fr);
+    column-gap: 14px;
   }
   .cc-step {
     position: relative;
-    display: flex;
-    gap: 14px;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
     padding-bottom: 18px;
   }
   .cc-step:last-child {
@@ -218,15 +222,22 @@
     color: var(--accent);
   }
   .cc-body {
-    flex: 1 1 auto;
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
     min-width: 0;
     padding-top: 5px;
   }
+  .cc-body > :global(*) {
+    grid-column: 1 / -1;
+  }
   .cc-head {
-    display: flex;
+    display: grid;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+  }
+  .cc-head .statechip {
+    justify-self: start;
   }
   .cc-skipped .cc-head b,
   .cc-idle .cc-head b {
@@ -238,13 +249,6 @@
   .cc-detail {
     margin-top: 2px;
     word-break: break-word;
-  }
-  .cc-advice {
-    margin: 10px 0 0;
-    padding: 10px 12px;
-  }
-  .cc-nat {
-    margin: 18px 0 0;
   }
   .cc-chip-neutral {
     background: var(--panel-2);

@@ -172,7 +172,7 @@ export function nodeStatuses(n: MeshNode, ctx: NodeStatusCtx): NodeStatus[] {
   }
   if (n.online !== false && !ctx.auth[n.ip]?.authenticated) {
     out.push({
-      label: 'Not signed in',
+      label: tr('apSignIn.notSignedIn', 'Not signed in'),
       cls: 'st-sched',
       title: 'Sign in to sync it and to show its devices.'
     });

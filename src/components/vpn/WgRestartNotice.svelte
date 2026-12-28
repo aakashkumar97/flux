@@ -3,6 +3,7 @@
   // HW-34: WireGuard is installed but netifd has not loaded it; one network-service restart fixes it.
   import { session } from '../../lib/stores';
   import Modal from '../Modal.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     busy: boolean;
@@ -12,22 +13,20 @@
   let asking = $state(false);
 </script>
 
-<div class="panel wg-restart u-max-w-780 u-mb-16" role="status">
-  <div class="panel-b">
-    <p class="wg-restart-t"><b>{tr('wgRestart.title', 'WireGuard is installed but not loaded yet.')}</b></p>
-    <p class="hint">
-      {tr(
-        'wgRestart.body',
-        'The router\'s network service reads new connection types only when it starts, so WireGuard tunnels cannot come up until it restarts once.'
-      )}
-    </p>
+<Notice class="u-max-w-780">
+  <b>{tr('wgRestart.title', 'WireGuard is installed but not loaded yet.')}</b>
+  {tr(
+    'wgRestart.body',
+    'The router\'s network service reads new connection types only when it starts, so WireGuard tunnels cannot come up until it restarts once.'
+  )}
+  {#snippet action()}
     {#if !$session.readOnly}
-      <button class="btn warn" type="button" disabled={busy} onclick={() => (asking = true)}>
+      <button class="btn sm" type="button" disabled={busy} onclick={() => (asking = true)}>
         {busy ? tr('wgRestart.restarting', 'Restarting…') : tr('wgRestart.restart', 'Restart network service')}
       </button>
     {/if}
-  </div>
-</div>
+  {/snippet}
+</Notice>
 
 <Modal
   open={asking}
@@ -43,9 +42,3 @@
     onRestart();
   }}
 />
-
-<style>
-  .wg-restart{border-left:3px solid var(--warn)}
-  .wg-restart-t{margin:0 0 6px}
-  .wg-restart .hint{margin:0 0 12px}
-</style>

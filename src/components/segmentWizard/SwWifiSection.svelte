@@ -4,6 +4,7 @@
   import PasswordInput from '../PasswordInput.svelte';
   import { WIFI_ENC_LABELS, type RadioInfo, type Segment } from '../../lib/segmentsModel';
   import { newSsid, toggleSsidRadio } from '../../lib/segmentWizard';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     form: Segment;
@@ -34,9 +35,7 @@
   </div>
 
   {#if !radios.length}
-    <div class="top-banner banner-warn u-m-0">
-      <span>{tr('swWifiSection.noWiFiRadiosFound', 'No Wi-Fi radios found. Continue to ports or review.')}</span>
-    </div>
+    <Notice class="u-m-0">{tr('swWifiSection.noWiFiRadiosFound', 'No Wi-Fi radios found. Continue to ports or review.')}</Notice>
   {:else if !form.ssids.length}
     <div class="pm-empty">{tr('swWifiSection.noWiFiNetworksAdded', 'No Wi-Fi networks added — this segment will apply to wired ports only.')}</div>
   {:else}

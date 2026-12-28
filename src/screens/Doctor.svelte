@@ -85,17 +85,27 @@
 ]} />
 
 <style>
-  .doc-list { display: grid; gap: 10px; }
-  .doc-row { margin-bottom: 0; align-items: flex-start; flex-wrap: wrap; }
+  /* The longest name sets its column, so every state starts at the same place. */
+  .doc-list { display: grid; grid-template-columns: auto fit-content(60%) minmax(0, 1fr) auto; gap: 10px; }
+  .doc-list > :global(*) { grid-column: 1 / -1; }
+  .doc-list .doc-row { display: grid; grid-template-columns: subgrid; margin-bottom: 0; align-items: start; }
   .doc-ic.st-ok { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 28%, var(--line)); }
   .doc-ic.st-ok :global(svg) { color: var(--good-text); }
   .doc-ic.st-sched { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 28%, var(--line)); }
   .doc-ic.st-sched :global(svg) { color: var(--warn-text); }
   .doc-ic.st-paused { background: var(--crit-soft); border-color: color-mix(in srgb, var(--crit) 28%, var(--line)); }
   .doc-ic.st-paused :global(svg) { color: var(--crit-text); }
-  .doc-main { flex: 1 1 220px; min-width: 0; }
+  .doc-main { grid-column: 2 / 4; display: grid; grid-template-columns: subgrid; min-width: 0; }
   /* as tall as the 38px .devrow2 .ic, so the title centres on the icon; detail text flows below */
-  .doc-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 38px; }
-  .doc-detail { margin-top: 4px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
-  .doc-open { margin-left: auto; }
+  .doc-title { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 38px; }
+  .doc-title .statechip { justify-self: start; }
+  .doc-detail { grid-column: 1 / -1; margin-top: 4px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+  .doc-open { grid-column: 4; }
+  /* Phones: the state goes under the title, still in one line down the list. */
+  @media (max-width: 640px) {
+    .doc-list { grid-template-columns: auto minmax(0, 1fr); }
+    .doc-main { grid-column: 2; }
+    .doc-title { gap: 4px; }
+    .doc-open { grid-column: 2; justify-self: start; }
+  }
 </style>

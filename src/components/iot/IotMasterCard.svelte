@@ -6,6 +6,7 @@
   import { bandActivitySummary } from '../../lib/wireless';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     nets: IotNet[];
@@ -22,17 +23,17 @@
 </script>
 
 {#if policy.subnetClash}
-  <div class="caution u-max-w-720 u-mb-16 u-justify-space-between u-flex-wrap u-gap-12">
-    <span>
-      <b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {tr('iotMasterCard.iotWiFi', 'IoT Wi-Fi (')}<span class="mono">{policy.subnetIp}/24</span>{tr('iotMasterCard.overlaps', ') overlaps')}
-      <span class="mono">{policy.subnetClash}</span>.
-    </span>
-    {#if !$session.readOnly && policy.suggestedFreeIp}
-      <button class="btn sm primary" type="button" disabled={busy} onclick={onMoveSubnet}>
-        {tr('iotMasterCard.moveTo24', 'Move to {suggestedFreeIp}/24', { suggestedFreeIp: policy.suggestedFreeIp })}
-      </button>
-    {/if}
-  </div>
+  <Notice class="u-max-w-720">
+    <b>{tr('common.subnetConflict', 'Subnet conflict:')}</b> {tr('iotMasterCard.iotWiFi', 'IoT Wi-Fi (')}<span class="mono">{policy.subnetIp}/24</span>{tr('iotMasterCard.overlaps', ') overlaps')}
+    <span class="mono">{policy.subnetClash}</span>.
+    {#snippet action()}
+      {#if !$session.readOnly && policy.suggestedFreeIp}
+        <button class="btn sm" type="button" disabled={busy} onclick={onMoveSubnet}>
+          {tr('iotMasterCard.moveTo24', 'Move to {suggestedFreeIp}/24', { suggestedFreeIp: policy.suggestedFreeIp })}
+        </button>
+      {/if}
+    {/snippet}
+  </Notice>
 {/if}
 <div class="panel u-mb-18 u-max-w-720">
   <div class="panel-b master-toggle-card">

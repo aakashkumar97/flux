@@ -11,7 +11,7 @@
   import DeviceFilterBars from '../components/devices/DeviceFilterBars.svelte';
   import DevicesDetails from '../components/devices/DevicesDetails.svelte';
   import DevicesTable from '../components/devices/DevicesTable.svelte';
-  import ApSignInButton from '../components/ApSignInButton.svelte';
+  import ApSignInNote from '../components/ApSignInNote.svelte';
   import DevicesAddModal from '../components/devices/DevicesAddModal.svelte';
   import StaticOnGateway from '../components/StaticOnGateway.svelte';
   import { meshMembership, monitoredDhcpOff, parentalChangeAllowed, staticLeasePlace } from '../lib/meshMembership';
@@ -296,6 +296,12 @@
     </div>
   </div>
 {:else}
+  <ApSignInNote
+    nodes={data.unauthenticatedIps.map((ip) => ({ ip, name: data.beacons.find((b) => b.ip === ip)?.name }))}
+    onSignedIn={() => load(true)}
+  >
+    {tr('devices.signInWhy', 'Exact devices per access point, VLANs and live rates are not shown until you sign in.')}
+  </ApSignInNote>
   <div class="seg" use:tabStrip role="tablist">
     {#each FILTERS as [id, lbl] (id)}
       <button class:active={filter === id} onclick={() => (filter = id)}>{lbl}</button>
@@ -339,16 +345,6 @@
         </button>
       </div>
     </div>
-    {#if data.unauthenticatedIps.length > 0 && !$session.readOnly}
-      <div
-        class="caution u-m-12-18-0 u-justify-space-between u-items-center u-flex-wrap u-gap-8"
-      >
-        <span>
-          <b>{tr('devices.beaconNotSignedIn', '{count} beacon{v} not signed in:', { count: data.unauthenticatedIps.length, v: data.unauthenticatedIps.length === 1 ? '' : 's' })}</b> {tr('devices.signInToViewExact', 'Sign in to view exact per-AP clients, VLANs & live rates.')}
-        </span>
-        <ApSignInButton ips={data.unauthenticatedIps} primary onSignedIn={() => load(true)} />
-      </div>
-    {/if}
     <DeviceFilterBars
       showAp={data.beacons.length > 0 && filter !== 'offline'}
       showConn={filter !== 'offline' && connOpts.length > 1}

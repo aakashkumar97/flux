@@ -2,7 +2,7 @@
 //  SW1 Package updates > Check for updates: the add-on names Flux lists are exactly `apk list -u` on R1
 //      (after the same feed refresh), minus the firmware/kernel group; Router → R2 needs R2's sign-in in
 //      a fresh tab ("Sign in"), then lists R2's own `apk list -u`.
-//  SW2 Check the latest OpenWrt release: names R1's /etc/openwrt_release version as the latest.
+//  SW2 Check OpenWrt releases: names R1's /etc/openwrt_release version as the latest.
 //  SW3 Fleet table: "Select <router> for update" / "Check all pending routers" follow the feed (enabled
 //      only for routers with a newer Flux); toggling them never changes a router.
 //  SW4 Install curl (feature apps) → apk has curl, /etc/apk/world has it; Remove → gone, world byte-exact.
@@ -78,7 +78,7 @@ test(`@sw @sw1 ${rowId('SW1-SW3')} Software checks: add-on updates = apk list -u
 
   // SW2
   if (!ON_AP) await panel.getByRole('combobox', { name: 'Router' }).selectOption({ index: 0 });
-  await panel.getByRole('button', { name: 'Check the latest OpenWrt release' }).click();
+  await panel.getByRole('button', { name: 'Check OpenWrt releases' }).click();
   const rel = sh(DUT, ". /etc/openwrt_release; echo $DISTRIB_RELEASE").trim();
   await expect(panel.locator('.pu-rel')).toContainText(new RegExp(`runs OpenWrt ${rel.replace(/\./g, '\\.')}`), { timeout: 60_000 });
   console.log('SW2:', (await panel.locator('.pu-rel').innerText()).replace(/\s+/g, ' '));
@@ -137,7 +137,7 @@ test(`@mutate @sw @sw4 ${rowId('SW4')} Install curl → apk has it; Remove → g
   expect(sh(DUT, 'cat /etc/apk/world'), '/etc/apk/world as before').toBe(world0);
 });
 
-// SW5 (HW-31): in a fresh tab the up-to-date Adopted AP shows "Sign in" in the fleet table; it opens the
+// SW5 (HW-31): in a fresh tab the sign-in notice above the fleet table names the up-to-date Adopted AP; it opens the
 // dialog, signs that router in (one login on R2) and queues nothing for update.
 test('@sw @sw5 SW5 Fleet table "Sign in" on an up-to-date Adopted AP signs it in; nothing queued', async ({ browser }) => {
   test.skip(ON_AP, 'Gateway only: the fleet table of the Gateway');
@@ -152,8 +152,7 @@ test('@sw @sw5 SW5 Fleet table "Sign in" on an up-to-date Adopted AP signs it in
   });
   await signIn(page, GW);
   await openRoute(page, 'software');
-  const row = main(page).locator('tr').filter({ hasText: AP });
-  const btn = row.getByRole('button', { name: /^Sign in to / });
+  const btn = main(page).getByRole('button', { name: /^Sign in to / });
   await expect(btn).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(15_000); // a stale "Sign in" stays after the page's own auto sign-in?
   console.log(`SW5 Sign in still shown 15 s after load: ${await btn.isVisible()}`);

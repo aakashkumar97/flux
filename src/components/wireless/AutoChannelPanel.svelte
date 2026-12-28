@@ -18,7 +18,7 @@
   import { toast } from '../../lib/toast';
   import { defaultUbusClient } from '../../lib/ubus';
   import { setRadioChannel, waitForRadiosHealthy } from '../../lib/wireless';
-  import ApSignInButton from '../ApSignInButton.svelte';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
 
@@ -83,7 +83,7 @@
     }
   }
 
-  const signInIps = $derived(routers.filter((r) => r.problem === 'signIn').map((r) => r.ip));
+  const locked = $derived(routers.filter((r) => r.problem === 'signIn'));
 
   async function move(router: AutoChannelRouter, radio: AutoChannelRadio) {
     if (busy || !radio.better) return;
@@ -126,9 +126,6 @@
       />
     </h2>
     <div class="u-ml-auto u-flex u-gap-8 u-flex-wrap">
-      {#if signInIps.length > 1 && !readOnly && mode !== 'off'}
-        <ApSignInButton ips={signInIps} disabled={busy} onSignedIn={load} />
-      {/if}
       <button class="btn sm" type="button" onclick={load} disabled={loading || busy}>
         <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
           'common.refresh',
@@ -171,17 +168,19 @@
       </p>
 
       {#if mode !== 'off'}
+        {#if locked.length}
+          <div class="u-mt-18">
+            <ApSignInNote nodes={locked} disabled={busy} onSignedIn={load}>
+              {tr('autoChannel.signInWhy', 'Channels there are not shown or set until you sign in.')}
+            </ApSignInNote>
+          </div>
+        {/if}
         <ul class="ac-list">
           {#each routers as r (r.ip)}
             <li class="ac-router">
               <b class="ac-name">{r.name}</b>
               {#if r.problem === 'signIn'}
-                <div class="ac-signin">
-                  <span class="hint">{tr('apSignIn.first', 'Sign in to this access point first.')}</span>
-                  {#if !readOnly}
-                    <ApSignInButton ips={[r.ip]} name={r.name} disabled={busy} onSignedIn={load} />
-                  {/if}
-                </div>
+                <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
               {:else if r.problem === 'update'}
                 <span class="hint">{tr('autoChannel.updateFirst', 'Update Flux on this router first.')}</span>
               {:else if r.problem === 'failed'}
@@ -263,15 +262,8 @@
     gap: 6px 16px;
     align-items: start;
   }
-  .ac-router:has(> .ac-signin) {
-    align-items: center;
-  }
-  .ac-signin {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 12px;
+  .ac-router > .statechip {
+    justify-self: start;
   }
   .ac-name {
     overflow-wrap: anywhere;

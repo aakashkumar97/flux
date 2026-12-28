@@ -11,6 +11,7 @@
   import { call, confirmAdminPassword, getVolatileAuthCreds } from '../../lib/ubus';
   import { clockText, type JoinCodePair, type MeshStatus, type NewJoinCode } from '../../lib/beaconsView';
   import BeaconsPairingCodes from './BeaconsPairingCodes.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     meshStatus: MeshStatus | null;
@@ -184,14 +185,14 @@
       {/if}
 
       {#if meshStatus?.ntp_server_ready === false && !$session.readOnly}
-        <div class="caution u-mt-12 u-justify-space-between u-flex-wrap u-gap-10">
-          <span>
-            <b>{tr('beaconsAddRouter.clockServerOff', 'Clock server off:')}</b> {tr('beaconsAddRouter.enableGatewayNtpServerSo', 'Enable Gateway NTP server so beacons stay time-synced automatically without an open browser tab.')}
-          </span>
-          <button class="btn sm primary" type="button" disabled={enablingNtp} onclick={turnOnGatewayNtp}>
-            {enablingNtp ? tr('beaconsAddRouter.enabling', 'Enabling…') : tr('beaconsAddRouter.enableGatewayNtp', 'Enable Gateway NTP')}
-          </button>
-        </div>
+        <Notice class="u-mt-12">
+          <b>{tr('beaconsAddRouter.clockServerOff', 'Clock server off:')}</b> {tr('beaconsAddRouter.enableGatewayNtpServerSo', 'Enable Gateway NTP server so beacons stay time-synced automatically without an open browser tab.')}
+          {#snippet action()}
+            <button class="btn sm" type="button" disabled={enablingNtp} onclick={turnOnGatewayNtp}>
+              {enablingNtp ? tr('beaconsAddRouter.enabling', 'Enabling…') : tr('beaconsAddRouter.enableGatewayNtp', 'Enable Gateway NTP')}
+            </button>
+          {/snippet}
+        </Notice>
       {/if}
     </div>
   {/if}

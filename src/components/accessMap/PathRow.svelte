@@ -53,10 +53,12 @@
 </li>
 
 <style>
+  /* The columns come from .am-list (AccessMap). */
   .pr {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
     padding: 12px 0;
     border-bottom: 1px solid var(--line-soft);
   }
@@ -79,14 +81,21 @@
     color: var(--ink-dim);
   }
   .pr-main {
-    flex: 1 1 auto;
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
     min-width: 0;
   }
+  .pr-main > * {
+    grid-column: 1 / -1;
+  }
   .pr-line {
-    display: flex;
+    display: grid;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+  }
+  .pr-line .statechip {
+    justify-self: start;
   }
   .pr-exc {
     margin-top: 6px;

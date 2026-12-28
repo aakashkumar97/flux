@@ -68,16 +68,16 @@
       {#if signInFailed}
         <span class="statechip st-paused" title={authFailMsg}>{tr('healthRouterCard.signInFailed2', 'Sign in failed')}</span>
       {:else if !r.authenticated}
-        <span class="statechip st-off">{tr('healthRouterCard.signInNeeded', 'Sign in needed')}</span>
+        <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
       {/if}
     </div>
     <div class="u-ml-auto u-flex u-gap-8 u-items-center u-flex-wrap">
       {#if r.outOfSync && r.authenticated && !$session.readOnly}
         <button class="btn sm primary" type="button" disabled={fixing} onclick={onSync}>{tr('healthRouterCard.syncNow', 'Sync now')}</button>
       {/if}
-      {#if r.role !== 'gateway'}
+      {#if r.role !== 'gateway' && r.authenticated}
         <button class="btn sm ghost" type="button" onclick={onManage}>
-          {r.authenticated ? tr('healthRouterCard.manage', 'Manage') : tr('common.signIn', 'Sign in')}
+          {tr('healthRouterCard.manage', 'Manage')}
         </button>
       {/if}
     </div>
@@ -90,7 +90,7 @@
           <!-- The real reason (wrong password, or not yet confirmed for the Gateway password: HIL A9). -->
           <b style={signInFailed ? 'color:var(--crit-text)' : ''}>{authFailMsg}</b> 
         {:else}
-          {tr('healthRouterCard.signInToCheck', 'Sign in to check the settings of this access point.')}
+          {tr('healthRouterCard.notChecked', 'Not checked yet.')}
         {/if}
       </p>
     {:else if !r.findings.length}

@@ -8,6 +8,7 @@
   import { isIpv4, isIpv6 } from '../../lib/validate';
   import Help from '../Help.svelte';
   import TagInput from '../TagInput.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     st: ApState;
@@ -124,14 +125,14 @@
       </div>
     </div>
 
-    <div class="ap-note">
+    <Notice role="note" class="u-mt-14">
       {tr('apWiredPanel.afterApplyingOpenFluxAt', 'After applying, open Flux at')} <b>
         {form.lanProto === 'static' ? `http://${form.lanIp}/flux/` : tr('apWiredPanel.theIpAssignedByYour', 'the IP assigned by your Gateway')}
       </b>
       {tr('apWiredPanel.andPlugTheEthernetCable', 'and plug the Ethernet cable from your Gateway into {v}.', { v: form.includeWanPort && st.canBridgeWanPort
         ? 'any Ethernet port'
         : 'a LAN port' })}
-    </div>
+    </Notice>
 
     {#if !$session.readOnly}
       <div class="form-actions">
@@ -149,15 +150,3 @@
     {/if}
   </div>
 </div>
-
-<style>
-  .ap-note {
-    margin-top: 14px;
-    padding: 11px 14px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-    font-size: 13.5px;
-    line-height: 1.45;
-  }
-</style>

@@ -1326,7 +1326,7 @@
     "^button:Check for updates$": [
       "gw:SW1"
     ],
-    "^button:Check the latest OpenWrt release$": [
+    "^button:Check OpenWrt releases$": [
       "gw:SW2"
     ],
     "^select:Router$": [
@@ -1409,7 +1409,7 @@
       "gw:PK-PBR",
       "monitored:EQ-PKG-MON"
     ],
-    "^button:(Check for updates|Check the latest OpenWrt release)$": [
+    "^button:(Check for updates|Check OpenWrt releases)$": [
       "adopted:SW1-SW3-ADP",
       "monitored:SW1-SW3-MON"
     ]

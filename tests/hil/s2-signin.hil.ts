@@ -10,7 +10,7 @@ import { LAB_PW, loginOk } from './lib/join';
 
 const main = (page: Page) => page.locator('.main');
 const form = (page: Page) => page.locator('form.asi');
-const signInButton = (page: Page) => main(page).getByRole('button', { name: 'Sign in', exact: true });
+const signInButton = (page: Page) => main(page).getByRole('button', { name: /^Sign in to / });
 const blank = () => sh(AP, "sed -n 's/^root:\\([^:]*\\):.*/\\1/p' /etc/shadow").trim() === '';
 /** Sign-ins to R2 that this page sent (relayed by R1). */
 function watchLogins(page: Page): string[] {

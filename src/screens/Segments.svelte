@@ -1,7 +1,6 @@
 <script lang="ts">
   import { tr } from '../lib/i18n';
   import { pageMeta } from '../lib/stores';
-  import Icon from '../components/Icon.svelte';
   import SegmentMigrationModal from '../components/SegmentMigrationModal.svelte';
   import SegmentWizard from '../components/SegmentWizard.svelte';
   import LuciMap from '../components/LuciMap.svelte';
@@ -16,6 +15,7 @@
   import { deleteSegment, disableVlanMode, repairSegment, returnOrphanPorts } from '../lib/segmentsRun';
   import { SEGMENTS_LUCI_ROWS } from '../lib/segmentsView';
   import { session } from '../lib/stores';
+  import Notice from '../components/Notice.svelte';
 
   let snap = $state<SegmentsSnapshot | null>(null);
   let loading = $state(true);
@@ -140,11 +140,12 @@
 </div>
 
 {#if err}
-  <div class="top-banner banner-crit" role="alert">
-    <Icon name="i-err" size={18} />
-    <span>{err}</span>
-    <button type="button" class="btn sm" onclick={() => void refresh()}>{tr('common.retry', 'Retry')}</button>
-  </div>
+  <Notice tone="crit" role="alert">
+    {err}
+    {#snippet action()}
+      <button type="button" class="btn sm" onclick={() => void refresh()}>{tr('common.retry', 'Retry')}</button>
+    {/snippet}
+  </Notice>
 {/if}
 
 {#if loading && !snap}
@@ -156,39 +157,36 @@
   </div>
 {:else if snap}
   {#each snap.warnings as w, i (i)}
-    <div class="top-banner banner-warn">
-      <Icon name="i-warn" size={18} />
-      <span>{w}</span>
-    </div>
+    <Notice>{w}</Notice>
   {/each}
 
   {#if snap.hasStagedVlanMigration}
-    <div class="top-banner banner-warn">
-      <Icon name="i-warn" size={18} />
-      <span>{tr('segments.unappliedVlanModeChangesAre', 'Unapplied VLAN mode changes are staged in UCI')} <code>network</code> {tr('segments.alongsideOtherEdits', 'alongside other edits.')}</span>
-      <button
-        type="button"
-        class="btn sm"
-        onclick={async () => {
-          await discardSegmentStagedChanges();
-          await refresh();
-        }}
-      >
-        {tr('segments.revertStaged', 'Revert Staged')}
-      </button>
-    </div>
+    <Notice>
+      {tr('segments.unappliedVlanModeChangesAre', 'Unapplied VLAN mode changes are staged in UCI')} <code>network</code> {tr('segments.alongsideOtherEdits', 'alongside other edits.')}
+      {#snippet action()}
+        <button
+          type="button"
+          class="btn sm"
+          onclick={async () => {
+            await discardSegmentStagedChanges();
+            await refresh();
+          }}
+        >
+          {tr('segments.revertStaged', 'Revert Staged')}
+        </button>
+      {/snippet}
+    </Notice>
   {/if}
 
   {#if snap.inventory.needsVlanMigration}
-    <div class="top-banner banner-warn">
-      <Icon name="i-warn" size={18} />
-      <span>
-        <b>{tr('segments.switchPortsNeedVlanMode', 'Switch ports need VLAN mode enabled')}</b> {tr('segments.vlan1BeforeAssigningWired', '({bridgeDevice} -> VLAN 1) before assigning wired ports. Wi-Fi segments work immediately.', { bridgeDevice: snap.inventory.bridgeDevice })}
-      </span>
-      <button type="button" class="btn sm primary" disabled={$session.readOnly} onclick={() => (migrateOpen = true)}>
-        {tr('segments.enableVlanMode', 'Enable VLAN Mode')}
-      </button>
-    </div>
+    <Notice>
+      <b>{tr('segments.switchPortsNeedVlanMode', 'Switch ports need VLAN mode enabled')}</b> {tr('segments.vlan1BeforeAssigningWired', '({bridgeDevice} -> VLAN 1) before assigning wired ports. Wi-Fi segments work immediately.', { bridgeDevice: snap.inventory.bridgeDevice })}
+      {#snippet action()}
+        <button type="button" class="btn sm" disabled={$session.readOnly} onclick={() => (migrateOpen = true)}>
+          {tr('segments.enableVlanMode', 'Enable VLAN Mode')}
+        </button>
+      {/snippet}
+    </Notice>
   {/if}
 
   {#if !snap.segments.length}

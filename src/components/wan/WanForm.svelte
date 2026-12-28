@@ -10,6 +10,7 @@
   import DnsPresetPicker from '../DnsPresetPicker.svelte';
   import Help from '../Help.svelte';
   import PasswordInput from '../PasswordInput.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     cfg: WanCfg;
@@ -24,12 +25,10 @@
 <div class="panel u-max-w-720">
   <div class="panel-b">
     {#if cfg.wifiUplink}
-      <div class="caution u-m-0-0-12" role="note">
-        <span>
-          {tr('wanForm.thisRouterGetsItsInternet', 'This router gets its internet over Wi-Fi from')} <b>{cfg.wifiUplink}</b>{tr('wanForm.changeThatNetworkIn', '. Change that network in')}
-          <button type="button" class="link-btn" onclick={() => go('hub-wifi', 'extend')}>{tr('wanForm.extendWiFi', 'Extend Wi-Fi')}</button>{tr('wanForm.ispVlanMacCloningAnd', '; ISP VLAN, MAC cloning and PPPoE do not apply here.')}
-        </span>
-      </div>
+      <Notice role="note">
+        {tr('wanForm.thisRouterGetsItsInternet', 'This router gets its internet over Wi-Fi from')} <b>{cfg.wifiUplink}</b>{tr('wanForm.changeThatNetworkIn', '. Change that network in')}
+        <button type="button" class="link-btn" onclick={() => go('hub-wifi', 'extend')}>{tr('wanForm.extendWiFi', 'Extend Wi-Fi')}</button>{tr('wanForm.ispVlanMacCloningAnd', '; ISP VLAN, MAC cloning and PPPoE do not apply here.')}
+      </Notice>
     {/if}
     <div class="form-row">
       <div class="lbl">

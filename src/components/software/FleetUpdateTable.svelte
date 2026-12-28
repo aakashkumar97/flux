@@ -5,7 +5,7 @@
   import { session } from '../../lib/stores';
   import { formatCheckedAgo, needsSignIn, roleLabel } from '../../lib/softwareView';
   import type { FleetRouterUpdateStatus } from '../../lib/update';
-  import ApSignInButton from '../ApSignInButton.svelte';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -45,7 +45,7 @@
 
   const allPendingSelected = $derived(pendingRouters.length > 0 && selectedPending.length === pendingRouters.length);
   const somePendingSelected = $derived(selectedPending.length > 0 && selectedPending.length < pendingRouters.length);
-  const canSignIn = (r: FleetRouterUpdateStatus) => needsSignIn(r) && !r.feedMissing && !$session.readOnly;
+  const locked = (r: FleetRouterUpdateStatus) => needsSignIn(r) && !r.feedMissing;
   const rowTitle = (r: FleetRouterUpdateStatus) =>
     !r.hasUpdate
       ? 'Already on latest package feed version'
@@ -54,6 +54,9 @@
         : `Select ${r.name}`;
 </script>
 
+<ApSignInNote nodes={routers.filter(locked)} disabled={checkingNow} {onSignedIn}>
+  {tr('fleetUpdateTable.signInWhy', 'Flux there cannot be checked or updated until you sign in.')}
+</ApSignInNote>
 <div class="tbl-desktop u-ox-auto u-mb-14">
   <table class="clients">
     <thead>
@@ -106,9 +109,6 @@
               <span class="statechip st-paused">{tr('fleetUpdateTable.feedNotConfigured', 'Feed not configured')}</span>
             {:else if r.hasUpdate}
               <span class="mono">{r.installedVersion || '—'} → <b>{r.availableVersion}</b></span>
-              {#if needsSignIn(r) && $session.readOnly}
-                <span class="statechip st-off u-ml-6">{tr('fleetUpdateTable.signInRequired', 'Sign in needed')}</span>
-              {/if}
               {#if r.problem}<div class="hint u-c-warn-text">{r.problem}</div>{/if}
             {:else if r.problem}
               <span class="hint u-c-warn-text">{r.problem}</span>
@@ -118,8 +118,8 @@
             {/if}
           </td>
           <td class="u-text-right u-ws-nowrap">
-            {#if canSignIn(r)}
-              <ApSignInButton ips={[r.ip]} name={r.name} {onSignedIn} />
+            {#if locked(r)}
+              <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
             {:else if r.hasUpdate && !$session.readOnly}
               <button
                 class="btn sm {r.role === 'gateway' ? 'good' : 'primary'}"
@@ -156,9 +156,6 @@
           <span class="statechip st-paused">{tr('fleetUpdateTable.feedNotConfigured', 'Feed not configured')}</span>
         {:else if r.hasUpdate}
           <span class="mono">{r.installedVersion || '—'} → <b>{r.availableVersion}</b></span>
-          {#if needsSignIn(r) && $session.readOnly}
-            <span class="statechip st-off">{tr('fleetUpdateTable.signInRequired', 'Sign in needed')}</span>
-          {/if}
           {#if r.problem}<div class="u-c-warn-text">{r.problem}</div>{/if}
         {:else if r.problem}
           <span class="u-c-warn-text">{r.problem}</span>
@@ -166,11 +163,11 @@
           <span class="u-c-good-text u-fw-600">{tr('fleetUpdateTable.upToDate', 'Up to date ({appVersion})', { appVersion: r.installedVersion || appVersion })}</span>
         {/if}
       </div>
-      {#if (r.hasUpdate || (!r.authenticated && r.role !== 'gateway')) && !$session.readOnly}
+      {#if locked(r) || (r.hasUpdate && !$session.readOnly)}
         <div class="mcard-actions">
-          {#if canSignIn(r)}
-            <ApSignInButton ips={[r.ip]} name={r.name} {onSignedIn} />
-          {:else if r.hasUpdate}
+          {#if locked(r)}
+            <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
+          {:else}
             <button
               class="btn sm {r.role === 'gateway' ? 'good' : 'primary'}"
               type="button"

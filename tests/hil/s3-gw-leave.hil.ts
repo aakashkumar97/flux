@@ -58,7 +58,7 @@ test('@mutate @s3gw S3-GW-AP After the Gateway left: R2 (Wi-Fi & Mesh) says so a
   expect(uciGet(AP, 'flux.mesh.role')).toBe('agent');
   await signIn(p2, AP);
   await openRoute(p2, 'wireless'); // the banner is on Wi-Fi & Mesh and Beacons
-  const banner = p2.locator('.caution[role=alert]').filter({ hasText: /Gateway left the mesh|Removed from the mesh/ });
+  const banner = p2.locator('.notice[role=alert]').filter({ hasText: /Gateway left the mesh|Removed from the mesh/ });
   await expect(banner).toBeVisible({ timeout: 60_000 });
   await banner.getByRole('button', { name: 'Leave mesh' }).click();
   await p2.getByRole('dialog').getByRole('button', { name: 'Leave mesh' }).click();

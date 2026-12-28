@@ -5,6 +5,7 @@
   import { formatCheckedAgo, shortVersion } from '../../lib/softwareView';
   import type { UpdateCheck } from '../../lib/update';
   import Icon from '../Icon.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     upd: UpdateCheck | null;
@@ -27,16 +28,12 @@
 
 {#if upd?.problem}
   <div class="u-flex u-items-center u-gap-14 u-flex-wrap">
-    <div class="caution u-m-0 u-flex-1 u-min-w-220">
-      <Icon name="i-pkg" size={20} /><span>{upd.problem}</span>
-    </div>
+    <Notice class="u-m-0 u-flex-1 u-min-w-220">{upd.problem}</Notice>
     {@render checkButton('btn primary')}
   </div>
 {:else if upd?.feed === false}
   <div class="u-flex u-items-center u-gap-14 u-flex-wrap">
-    <div class="caution u-m-0 u-flex-1 u-min-w-220">
-      <Icon name="i-pkg" size={20} /><span>{tr('selfUpdateStatus.theFluxPackageFeedIs', 'The Flux package feed is not configured on this router yet.')}</span>
-    </div>
+    <Notice class="u-m-0 u-flex-1 u-min-w-220">{tr('selfUpdateStatus.theFluxPackageFeedIs', 'The Flux package feed is not configured on this router yet.')}</Notice>
     {@render checkButton('btn')}
   </div>
 {:else if hasUpdate && target}

@@ -14,6 +14,7 @@
   import { formatBytes } from '../lib/net';
   import { go, session } from '../lib/stores';
   import { toast } from '../lib/toast';
+  import Notice from '../components/Notice.svelte';
 
   let vnstat = $state<VnstatData | null>(null);
   let perdev = $state<PerDeviceData | null>(null);
@@ -146,13 +147,11 @@
         </div>
       {:else}
         {#if editingIfaces || (!vnstat.trackedInterfaces.length && vnstat.dbEmpty)}
-          <div class="caution u-flex-column u-items-stretch u-gap-10 u-mb-16">
-            <div>
+          <Notice>
               <b>{vnstat.trackedInterfaces.length ? tr('usageHistory.monitoredInterfacesVnstat2', 'Monitored interfaces (vnstat2)') : tr('usageHistory.vnstat2IsInstalledChooseInterfaces', 'vnstat2 is installed — choose interfaces to monitor')}</b>
               <p class="hint u-m-4-0-0">{tr('usageHistory.selectTheWanLanInterfaces', 'Select the WAN/LAN interfaces for')} <span class="mono">{tr('usageHistory.vnstatd', 'vnstatd')}</span> {tr('usageHistory.toTrackIn', 'to track in')} <span class="mono">/etc/config/vnstat</span>.</p>
-            </div>
-            {#if vnstat.availableInterfaces.length}
-              <div class="u-flex u-flex-wrap u-gap-8">
+              {#if vnstat.availableInterfaces.length}
+              <div class="u-flex u-flex-wrap u-gap-8 u-mt-8">
                 {#each vnstat.availableInterfaces as iface, ki (ki)}
                   <button
                     type="button"
@@ -162,17 +161,17 @@
                   >{iface}</button>
                 {/each}
               </div>
-              {#if !$session.readOnly}
-                <div class="u-flex u-justify-flex-end u-gap-8">
-                  <button class="btn sm primary" type="button" disabled={!pickedIfaces.length || vnBusy} onclick={saveVnstatIfaces}>
-                    {vnBusy ? tr('common.applying', 'Applying…') : (vnstat.trackedInterfaces.length ? tr('usageHistory.saveRestartVnstat', 'Save & restart vnstat') : tr('usageHistory.startMonitoring', 'Start monitoring'))}
-                  </button>
-                </div>
-              {/if}
             {:else}
               <p class="hint u-m-0">{tr('usageHistory.noActiveNetworkInterfacesDetected', 'No active network interfaces detected yet.')}</p>
             {/if}
-          </div>
+            {#snippet action()}
+              {#if vnstat?.availableInterfaces.length && !$session.readOnly}
+                <button class="btn sm" type="button" disabled={!pickedIfaces.length || vnBusy} onclick={saveVnstatIfaces}>
+                  {vnBusy ? tr('common.applying', 'Applying…') : (vnstat.trackedInterfaces.length ? tr('usageHistory.saveRestartVnstat', 'Save & restart vnstat') : tr('usageHistory.startMonitoring', 'Start monitoring'))}
+                </button>
+              {/if}
+            {/snippet}
+          </Notice>
         {/if}
 
         {#if !hasChart}

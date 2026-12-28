@@ -3,6 +3,7 @@
   // What the scan found, in numbers, and which fixes of the last run did not apply.
   import type { AuditFinding, RouterAuditSummary } from '../../lib/audit';
   import { scannedLabel, type FixFailure } from '../../lib/configHealthView';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     routers: RouterAuditSummary[];
@@ -33,19 +34,17 @@
 </div>
 
 {#if fixFailures.length}
-  <div class="panel u-mb-16" role="alert">
-    <div class="panel-b u-p-12-18">
-      <div class="u-fs-13-5 u-fw-600 u-mb-6">
-        {tr('configHealth.fixDidNotApply', '{count} fix{v} did not apply', {
-          count: fixFailures.length,
-          v: fixFailures.length === 1 ? '' : 'es'
-        })}
-      </div>
-      <ul class="u-m-0 u-pl-18 u-grid u-gap-4">
-        {#each fixFailures as x (x.findingId)}
-          <li class="hint"><b>{x.router}</b>: {x.title}: {x.error}</li>
-        {/each}
-      </ul>
-    </div>
-  </div>
+  <Notice tone="crit" role="alert">
+    <b>
+      {tr('configHealth.fixDidNotApply', '{count} fix{v} did not apply', {
+        count: fixFailures.length,
+        v: fixFailures.length === 1 ? '' : 'es'
+      })}
+    </b>
+    <ul class="u-m-4-0-0 u-pl-18">
+      {#each fixFailures as x (x.findingId)}
+        <li><b>{x.router}</b>: {x.title}: {x.error}</li>
+      {/each}
+    </ul>
+  </Notice>
 {/if}

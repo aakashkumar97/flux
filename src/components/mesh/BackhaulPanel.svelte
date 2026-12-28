@@ -20,7 +20,7 @@
   import { fmtTs } from '../../lib/speedUptimeView';
   import { backhaulWanted, openManage, session } from '../../lib/stores';
   import { toast } from '../../lib/toast';
-  import ApSignInButton from '../ApSignInButton.svelte';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import Help from '../Help.svelte';
   import Icon from '../Icon.svelte';
 
@@ -44,7 +44,7 @@
   const readOnly = $derived(Boolean($session.readOnly));
   const gateway = $derived(routers[0]);
   const aps = $derived(routers.slice(1));
-  const signInIps = $derived(aps.filter((r) => r.problem === 'signIn').map((r) => r.ip));
+  const locked = $derived(aps.filter((r) => r.problem === 'signIn'));
   const linked = $derived(aps.filter((r) => r.ready).length);
 
   async function load(quiet = false) {
@@ -162,9 +162,6 @@
       />
     </h2>
     <div class="u-ml-auto u-flex u-gap-8 u-flex-wrap">
-      {#if signInIps.length > 1 && !readOnly}
-        <ApSignInButton ips={signInIps} disabled={working !== null} onSignedIn={() => load(true)} />
-      {/if}
       <button class="btn sm" type="button" onclick={() => load()} disabled={loading || working !== null}>
         <span class="spin-ic" class:spinning={loading}><Icon name="i-refresh" size={14} /></span>{tr(
           'common.refresh',
@@ -192,6 +189,13 @@
           {tr('backhaul.noAps', 'No access points yet. Add one in Beacons as an Adopted AP first.')}
         </p>
       {:else if gateway}
+        {#if locked.length}
+          <div class="u-mt-14">
+            <ApSignInNote nodes={locked} disabled={working !== null} onSignedIn={() => load(true)}>
+              {tr('backhaul.signInWhy', 'Wireless links there are not shown and cannot be set up until you sign in.')}
+            </ApSignInNote>
+          </div>
+        {/if}
         <ul class="bh-list">
           {#each aps as r (r.ip)}
             {@const verdict = linkVerdict(r, routers)}
@@ -210,9 +214,7 @@
                     )}
                   </span>
                 {:else if r.problem === 'signIn'}
-                  <span class="hint">
-                    {tr('apSignIn.first', 'Sign in to this access point first.')}
-                  </span>
+                  <span class="statechip st-sched">{tr('apSignIn.notSignedIn', 'Not signed in')}</span>
                 {:else if r.problem === 'update'}
                   <span class="hint">{tr('autoChannel.updateFirst', 'Update Flux on this router first.')}</span>
                 {:else if r.problem === 'failed'}
@@ -230,16 +232,7 @@
                   {#each facts as f (f)}<span class="hint">{f}</span>{/each}
                 {/if}
               </div>
-              {#if r.problem === 'signIn' && !readOnly}
-                <div class="bh-act">
-                  <ApSignInButton
-                    ips={[r.ip]}
-                    name={r.name}
-                    disabled={working !== null}
-                    onSignedIn={() => load(true)}
-                  />
-                </div>
-              {:else if r.problem === 'monitored' && !readOnly}
+              {#if r.problem === 'monitored' && !readOnly}
                 <div class="bh-act">
                   <button
                     class="btn sm"

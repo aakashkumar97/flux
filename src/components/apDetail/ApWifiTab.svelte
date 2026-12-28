@@ -17,6 +17,7 @@
   import { session } from '../../lib/stores';
   import { loadWireless, loadCountryList, type WifiRadio } from '../../lib/wireless';
   import type { UbusClient } from '../../lib/ubus';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     client: () => UbusClient;
@@ -136,19 +137,19 @@
 </script>
 
 {#if !isMonitored}
-  <div class="caution u-mb-14 u-justify-space-between u-flex-wrap u-gap-8">
-    <span>
-      {tr('apWifiTab.mainLanWiFiSsids', 'Main LAN Wi-Fi SSIDs, security, passwords, and Country are')} <b>{tr('common.managedByGateway', 'Managed by Gateway')}</b>{tr('apWifiTab.onlyModeChannelWidthTransmit', '. Only Mode, Channel, Width, Transmit power, and Radio On/Off can be tuned locally on an Adopted AP.')}
-    </span>
-    <div class="u-flex u-gap-8 u-flex-wrap">
-      <button class="btn sm" type="button" disabled={loadingWifi} onclick={loadWifiTab}>
-        <span class="spin-ic" class:spinning={loadingWifi}><Icon name="i-refresh" size={14} /></span> {tr('common.refresh', 'Refresh')}
-      </button>
-      <button class="btn sm primary" type="button" disabled={syncingWifi || $session.readOnly} onclick={doSyncWifi}>
-        {syncingWifi ? tr('common.syncing', 'Syncing…') : tr('apWifiTab.syncWiFi', 'Sync Wi-Fi')}
-      </button>
-    </div>
-  </div>
+  <Notice>
+    {tr('apWifiTab.mainLanWiFiSsids', 'Main LAN Wi-Fi SSIDs, security, passwords, and Country are')} <b>{tr('common.managedByGateway', 'Managed by Gateway')}</b>{tr('apWifiTab.onlyModeChannelWidthTransmit', '. Only Mode, Channel, Width, Transmit power, and Radio On/Off can be tuned locally on an Adopted AP.')}
+    {#snippet action()}
+      <div class="u-flex u-gap-8 u-flex-wrap">
+        <button class="btn sm" type="button" disabled={loadingWifi} onclick={loadWifiTab}>
+          <span class="spin-ic" class:spinning={loadingWifi}><Icon name="i-refresh" size={14} /></span> {tr('common.refresh', 'Refresh')}
+        </button>
+        <button class="btn sm" type="button" disabled={syncingWifi || $session.readOnly} onclick={doSyncWifi}>
+          {syncingWifi ? tr('common.syncing', 'Syncing…') : tr('apWifiTab.syncWiFi', 'Sync Wi-Fi')}
+        </button>
+      </div>
+    {/snippet}
+  </Notice>
 {:else}
   <div class="u-flex u-items-center u-justify-space-between u-gap-10 u-mb-14 u-flex-wrap">
     <div class="seg" use:tabStrip role="tablist" aria-label={tr('apWifiTab.beaconWiFiCategories', 'Beacon Wi-Fi categories')}>

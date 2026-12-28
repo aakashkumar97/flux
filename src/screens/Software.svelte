@@ -25,6 +25,7 @@
   import { MIN_INSTALL_FREE_KB, installedSets } from '../lib/softwareView';
   import { toast } from '../lib/toast';
   import { fluxUpdateState, refreshFleetUpdateChecks, shouldAutoCheckUpdate } from '../lib/update';
+  import Notice from '../components/Notice.svelte';
 
   let fw = $state<FwInfo | null>(null);
   let list = $state<SoftwareList>({ available: false, managed: false, pm: null, packages: [] });
@@ -181,7 +182,7 @@
   {#if !list.managed}
     <div class="panel">
       <div class="panel-b">
-        <div class="caution"><Icon name="i-pkg" size={20} /><span>{list.message}</span></div>
+        <Notice>{list.message}</Notice>
       </div>
     </div>
   {:else}

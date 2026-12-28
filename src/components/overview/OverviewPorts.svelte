@@ -4,11 +4,11 @@
   // A node's ports are read through its own signed-in session, never with Gateway rights.
   import { untrack } from 'svelte';
   import { fly } from 'svelte/transition';
+  import ApSignInNote from '../ApSignInNote.svelte';
   import PortRack from '../PortRack.svelte';
   import { getHardwareTelemetry, type HardwareTelemetry } from '../../lib/net';
   import { portActivity, sortPorts } from '../../lib/portView';
   import { beaconAuthStates, getBeaconClient } from '../../lib/beaconSession';
-  import { signInToAp } from '../../lib/apSignIn';
   import { stepIndex, type PortPage } from '../../lib/overview';
 
   type NodePorts = {
@@ -73,9 +73,8 @@
     }
   }
 
-  async function signInNode(ip: string) {
-    if (await signInToAp(ip)) await loadNodePorts(ip, true);
-  }
+  /** Every access point whose page is locked, so one sign-in opens them all. */
+  const locked = $derived(portPages.filter((p) => !p.self && !$beaconAuthStates[p.ip]?.authenticated));
 
   /** Re-read the visible node's ports (the page poll calls this; hidden pages are never polled). */
   export function refreshVisible() {
@@ -118,12 +117,9 @@
         {:else if !np || np.state === 'loading'}
           <div class="skel u-h-96"></div>
         {:else if np.state === 'locked'}
-          <div class="pp-msg">
-            <span>{tr('overviewPorts.signInTo', 'Sign in to')} <b>{portPage?.name}</b> {tr('overviewPorts.toSeeItsPorts', 'to see its ports.')}</span>
-            <button type="button" class="btn sm primary" onclick={() => portPage && signInNode(portPage.ip)}>
-              {tr('common.signIn', 'Sign in')}
-            </button>
-          </div>
+          <ApSignInNote nodes={locked} onSignedIn={refreshVisible}>
+            {tr('overviewPorts.signInWhy', 'Ports there are not shown until you sign in.')}
+          </ApSignInNote>
         {:else if np.state === 'error' || !np.ports.length}
           <div class="pp-msg">
             <span>

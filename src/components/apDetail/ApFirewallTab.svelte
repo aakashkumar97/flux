@@ -10,6 +10,7 @@
   import { session } from '../../lib/stores';
   import type { UbusClient } from '../../lib/ubus';
   import LoadFailed from '../LoadFailed.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     client: () => UbusClient;
@@ -80,9 +81,7 @@
   <div class="skel u-h-100"></div>
 {:else}
   {#if fwBoot === 'disabled'}
-    <div class="caution u-mb-12" role="status">
-      {tr('apFirewallTab.theFirewallIsTurnedOff', 'The firewall is turned off on {beaconLabel} (it does not start with the router): it works as an access point, so the Gateway\'s firewall protects its devices. The zones and settings below only take effect if the firewall is turned on.', { beaconLabel })}
-    </div>
+    <Notice role="status">{tr('apFirewallTab.theFirewallIsTurnedOff', 'The firewall is turned off on {beaconLabel} (it does not start with the router): it works as an access point, so the Gateway\'s firewall protects its devices. The zones and settings below only take effect if the firewall is turned on.', { beaconLabel })}</Notice>
   {/if}
   {#if readFailed}
     <LoadFailed

@@ -293,6 +293,10 @@
     align-items: start;
   }
   .am-list {
+    display: grid;
+    /* The longest name sets its column, so every state starts at the same place. */
+    grid-template-columns: auto fit-content(60%) minmax(0, 1fr);
+    column-gap: 12px;
     list-style: none;
     margin: 0;
     padding: 0;

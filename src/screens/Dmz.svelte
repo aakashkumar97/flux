@@ -3,7 +3,6 @@
   import { pageMeta } from '../lib/stores';
   import { onMount, onDestroy } from 'svelte';
   import Help from '../components/Help.svelte';
-  import Icon from '../components/Icon.svelte';
   import LuciMap from '../components/LuciMap.svelte';
   import { loadDmz, setDmz, clearDmz, type DmzState } from '../lib/firewall';
   import { getClients, type Client } from '../lib/net';
@@ -11,6 +10,7 @@
   import { failText, toast } from '../lib/toast';
   import { startRollbackConfirm } from '../lib/confirm';
   import { registerUnsavedGuard } from '../lib/unsaved';
+  import Notice from '../components/Notice.svelte';
 
   let data: DmzState = $state({ enabled: false, host: '', redirectId: null });
   let clients = $state<Client[]>([]);
@@ -87,10 +87,7 @@
       </span>
     </div>
     <div class="panel-b">
-      <div class="caution">
-        <Icon name="i-shield-alert" size={20} />
-        <span><b>{tr('dmz.thisRemovesTheFirewallS', 'This removes the firewall\'s protection for one device.')}</b> {tr('dmz.everyPortReachesItFrom', 'Every port reaches it from the internet. Only use it for a device you intend to expose (a dedicated server), and prefer Port Forwarding for a single app.')}</span>
-      </div>
+      <Notice><b>{tr('dmz.thisRemovesTheFirewallS', 'This removes the firewall\'s protection for one device.')}</b> {tr('dmz.everyPortReachesItFrom', 'Every port reaches it from the internet. Only use it for a device you intend to expose (a dedicated server), and prefer Port Forwarding for a single app.')}</Notice>
 
       {#if data.enabled}
         <div class="ro-box u-w-100p u-mb-14">

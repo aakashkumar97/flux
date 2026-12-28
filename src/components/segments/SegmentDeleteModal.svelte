@@ -3,8 +3,8 @@
   // Confirm deleting a segment: what it is, how many devices drop, and which UCI sections go.
   import type { SegmentsSnapshot } from '../../lib/segments';
   import { collectOwnedSections, type Segment } from '../../lib/segmentsModel';
-  import Icon from '../Icon.svelte';
   import Modal from '../Modal.svelte';
+  import Notice from '../Notice.svelte';
 
   interface Props {
     target: Segment | null;
@@ -34,10 +34,7 @@
         ({target.vlanId !== null ? `VLAN ${target.vlanId}, ` : ''}{target.gatewayIp})?
       </p>
       {#if hostCount > 0}
-        <div class="top-banner banner-warn u-m-0">
-          <Icon name="i-warn" size={17} />
-          <span><strong>{hostCount}</strong> {tr('segmentDeleteModal.connectedDeviceWillDisconnect', 'connected device{v} will disconnect.', { v: hostCount === 1 ? '' : 's' })}</span>
-        </div>
+        <Notice class="u-m-0"><strong>{hostCount}</strong> {tr('segmentDeleteModal.connectedDeviceWillDisconnect', 'connected device{v} will disconnect.', { v: hostCount === 1 ? '' : 's' })}</Notice>
       {/if}
       <div class="seg-del-secs">
         <div class="muted">{tr('segmentDeleteModal.sectionsRemoved', 'Sections removed:')}</div>
